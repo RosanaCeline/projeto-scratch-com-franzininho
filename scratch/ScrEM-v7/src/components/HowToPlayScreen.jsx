@@ -18,6 +18,15 @@ const STEPS = [
   },
 ];
 
+const SHORTCUTS = [
+  { keys: ['↑ ↓ ← →', 'WASD'], label: 'Mover' },
+  { keys: ['Enter'], label: 'Executar' },
+  { keys: ['Backspace'], label: 'Desfazer' },
+  { keys: ['Delete'], label: 'Limpar' },
+  { keys: ['H'], label: 'Dica' },
+  { keys: ['Esc'], label: 'Sair' },
+];
+
 export default function HowToPlayScreen({
   tela,
   custoChoque = 3,
@@ -46,14 +55,25 @@ export default function HowToPlayScreen({
           ))}
         </div>
 
-        <aside className="scr-keyboard-card">
-          <h2>Teclado</h2>
-          <p>
-            Setas ou WASD: montar · Enter: executar · Backspace: desfazer ·
-            Delete: limpar · H: dica · Esc: sair
-          </p>
+        <aside className="scr-keyboard-card" aria-label="Atalhos de teclado">
+          <h2>Controles</h2>
+          <div className="scr-key-list">
+            {SHORTCUTS.map((item) => (
+              <div className="scr-key-item" key={item.label}>
+                <span className="scr-key-combo">
+                  {item.keys.map((key, i) => (
+                    <span key={key} className="scr-key-group">
+                      {i > 0 && <span className="scr-key-or">ou</span>}
+                      <kbd className="scr-kbd">{key}</kbd>
+                    </span>
+                  ))}
+                </span>
+                <span className="scr-key-label">{item.label}</span>
+              </div>
+            ))}
+          </div>
         </aside>
-
+        
         <footer className="scr-page-actions">
           <button
             className="scr-button secondary"
