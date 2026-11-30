@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 
 export default function FinishScreen({
   tela,
@@ -7,6 +8,57 @@ export default function FinishScreen({
   onEscolherMapa,
   onInicio
 }) {
+  const buttonRefs = useRef([]);
+
+  useEffect(() => {
+    if (tela !== 'fim' || !resultado) return;
+
+    const frame = requestAnimationFrame(() => {
+      const initialIndex = resultado.proximo ? 1 : 0;
+      buttonRefs.current[initialIndex]?.focus({ preventScroll: true });
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [tela, resultado]);
+
+  useEffect(() => {
+    if (tela !== 'fim' || !resultado) return;
+
+    function handleKeyDown(event) {
+      const key = event.key.toLowerCase();
+
+      if (key === 'escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        onEscolherMapa();
+        return;
+      }
+
+      const isNext = key === 'arrowright' || key === 'd' || key === 'arrowdown' || key === 's';
+      const isPrev = key === 'arrowleft' || key === 'a' || key === 'arrowup' || key === 'w';
+
+      if (!isNext && !isPrev) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      const enabledButtons = buttonRefs.current.filter((btn) => btn && !btn.disabled);
+      if (enabledButtons.length === 0) return;
+
+      const currentIndex = enabledButtons.indexOf(document.activeElement);
+      const step = isNext ? 1 : -1;
+      const nextIndex =
+        currentIndex === -1
+          ? 0
+          : (currentIndex + step + enabledButtons.length) % enabledButtons.length;
+
+      enabledButtons[nextIndex].focus({ preventScroll: true });
+    }
+
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [tela, resultado, onEscolherMapa]);
+
   if (tela !== 'fim' || !resultado) return null;
 
   const mensagem = resultado.perfeito
@@ -27,20 +79,29 @@ export default function FinishScreen({
 
         <div className="scr-finish-stats">
           <article className="scr-finish-stat">
-            <span>Estrelas no mapa</span>
+            <span>Estrelas conquistadas</span>
             <strong>
-              ★ {resultado.estrelas} de {resultado.maxEstrelas}
+              ★ {resultado.estrelas} / {resultado.maxEstrelas}
             </strong>
+            <small>
+              {resultado.perfeito ? 'Pontuação máxima!' : 'Refaça para buscar 3★ por missão'}
+            </small>
           </article>
 
           <article className="scr-finish-stat">
-            <span>Tentativas</span>
+            <span>Execuções usadas</span>
             <strong>{resultado.tentativas}</strong>
+            <small>
+              Para concluir {resultado.totalMissoes ?? resultado.mapa?.concluir ?? resultado.mapa?.missoes?.length ?? 3} missões
+            </small>
           </article>
 
           <article className="scr-finish-stat">
-            <span>Maior sequência</span>
+            <span>Acertos seguidos</span>
             <strong>{resultado.maiorSequencia}</strong>
+            <small>
+              Missões vencidas sem errar
+            </small>
           </article>
         </div>
 
@@ -48,6 +109,7 @@ export default function FinishScreen({
 
         <div className="scr-finish-actions">
           <button
+            ref={(el) => { buttonRefs.current[0] = el; }}
             className="scr-button"
             type="button"
             onClick={onJogarNovamente}
@@ -56,6 +118,7 @@ export default function FinishScreen({
           </button>
 
           <button
+            ref={(el) => { buttonRefs.current[1] = el; }}
             className="scr-button"
             type="button"
             disabled={!resultado.proximo}
@@ -65,6 +128,7 @@ export default function FinishScreen({
           </button>
 
           <button
+            ref={(el) => { buttonRefs.current[2] = el; }}
             className="scr-button secondary"
             type="button"
             onClick={onEscolherMapa}
@@ -73,6 +137,7 @@ export default function FinishScreen({
           </button>
 
           <button
+            ref={(el) => { buttonRefs.current[3] = el; }}
             className="scr-button secondary"
             type="button"
             onClick={onInicio}

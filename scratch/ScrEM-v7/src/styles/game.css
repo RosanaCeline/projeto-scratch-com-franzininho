@@ -808,15 +808,20 @@
 
 .scr-game-modal-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  gap: 16px;
+  width: 100%;
   margin-top: auto;
   padding-top: 24px;
 }
 
 .scr-game-modal-actions .scr-button {
-  min-width: 340px;
-  min-height: 84px;
-  font-size: 30px;
+  flex: 1 1 220px;
+  max-width: 320px;
+  min-height: 76px;
+  padding: 0 20px;
+  font-size: clamp(20px, 2.2vw, 26px);
 }
 
 .scr-game button:focus {

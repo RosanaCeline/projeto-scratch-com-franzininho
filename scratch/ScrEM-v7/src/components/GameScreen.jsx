@@ -402,6 +402,15 @@ export default function GameScreen({
     fecharModal();
   }
 
+  function repetirMissaoAtual() {
+    if (typeof partida.tentarNovamente === 'function') {
+      partida.tentarNovamente();
+    } else {
+      partida.limparComandos?.();
+      fecharModal();
+    }
+  }
+
   const celulas = layout.rot.map((rotulo, indice) => {
     const inicio = indice === layout.inicio;
 
@@ -864,9 +873,20 @@ export default function GameScreen({
             )}
 
             <div className="scr-game-modal-actions">
+              {modal.tipo === 'sucesso' && (
+                <button
+                  className="scr-button secondary"
+                  type="button"
+                  onClick={repetirMissaoAtual}
+                >
+                  Tentar de novo
+                </button>
+              )}
+
               <button
                 className="scr-button"
                 type="button"
+                autoFocus
                 onClick={acaoModal}
               >
                 {modalBotao}

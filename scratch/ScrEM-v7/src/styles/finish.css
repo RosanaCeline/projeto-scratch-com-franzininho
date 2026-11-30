@@ -6,12 +6,12 @@
 .scr-finish-screen {
   display: grid;
   place-items: center;
-  min-height: 100vh;
-  padding: 40px clamp(16px, 3vw, 40px);
+  height: 100dvh;
+  overflow: hidden;
+  padding: clamp(16px, 3vh, 36px) clamp(16px, 3vw, 40px);
   color: #0d0d6b;
   font-family: "Segoe UI", "Helvetica Neue", Roboto, Arial, system-ui, sans-serif;
   background-color: #eef0f7;
-  /* fundo pontilhado do canvas */
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect x='18' y='18' width='3' height='3' fill='%230d0d6b' fill-opacity='.06'/%3E%3C/svg%3E");
 }
 
@@ -19,6 +19,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   width: 100%;
   max-width: 1200px;
   text-align: center;
@@ -28,15 +29,15 @@
 
 .scr-finish-content h1 {
   margin: 0;
-  font-size: clamp(44px, 6vw, 88px);
+  font-size: clamp(34px, min(5.2vw, 7vh), 80px);
   font-weight: 900;
   line-height: 1.05;
 }
 
 .scr-finish-map-name {
-  margin: 14px 0 0;
+  margin: clamp(8px, 1.4vh, 14px) 0 0;
   color: #6b6f9c;
-  font-size: clamp(22px, 2.4vw, 36px);
+  font-size: clamp(18px, min(2.2vw, 2.8vh), 32px);
   font-weight: 600;
 }
 
@@ -44,44 +45,52 @@
 
 .scr-finish-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 370px));
+  grid-template-columns: repeat(3, minmax(0, 360px));
   justify-content: center;
-  gap: 24px;
+  gap: clamp(12px, 2vw, 24px);
   width: 100%;
-  margin-top: 40px;
+  margin-top: clamp(18px, 3.5vh, 36px);
 }
 
 .scr-finish-stat {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 24px;
-  min-height: 200px;
-  padding: 20px 24px;
+  gap: clamp(8px, 1.4vh, 14px);
+  min-height: clamp(135px, 21vh, 195px);
+  padding: clamp(14px, 2vh, 22px) clamp(16px, 2vw, 24px);
   border: 2px solid #d9dce6;
-  border-radius: 28px;
+  border-radius: 26px;
   background: #fff;
   box-shadow: 0 5px 0 rgba(13, 13, 107, .07);
 }
 
 .scr-finish-stat span {
   color: #6b6f9c;
-  font-size: 22px;
+  font-size: clamp(15px, 2vh, 21px);
   font-weight: 600;
 }
 
 .scr-finish-stat strong {
-  font-size: clamp(40px, 4.2vw, 60px);
+  font-size: clamp(28px, min(3.8vw, 5.2vh), 56px);
   font-weight: 900;
   line-height: 1;
+}
+
+.scr-finish-stat small {
+  color: #6b6f9c;
+  font-size: clamp(12px, 1.5vh, 15px);
+  font-weight: 500;
+  line-height: 1.25;
 }
 
 /* ---------- mensagem ---------- */
 
 .scr-finish-message {
-  margin: 44px 0 0;
-  font-size: clamp(20px, 2vw, 28px);
+  margin: clamp(18px, 3.5vh, 38px) 0 0;
+  font-size: clamp(17px, min(2vw, 2.4vh), 26px);
   font-weight: 700;
+  line-height: 1.3;
 }
 
 /* ---------- botões ---------- */
@@ -90,22 +99,23 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 280px));
   justify-content: center;
-  gap: 24px;
+  gap: clamp(12px, 1.8vw, 22px);
   width: 100%;
-  margin-top: 48px;
+  margin-top: clamp(20px, 4vh, 42px);
 }
 
 .scr-finish-screen .scr-button {
-  min-height: 88px;
-  padding: 0 16px;
+  min-height: clamp(56px, 8vh, 82px);
+  padding: 0 clamp(12px, 1.4vw, 18px);
   border: 0;
   border-radius: 22px;
   background: #0d0d6b;
   box-shadow: 0 5px 0 #06063a;
   color: #fff;
   font-family: inherit;
-  font-size: 30px;
+  font-size: clamp(17px, min(1.9vw, 2.5vh), 26px);
   font-weight: 800;
+  line-height: 1.15;
   cursor: pointer;
   transition: background .15s ease, transform .15s ease, box-shadow .15s ease;
 }
@@ -119,7 +129,7 @@
   box-shadow: 0 1px 0 #06063a;
 }
 
-/* "Próximo pendente": botão de destaque (amarelo), como no canvas */
+/* "Próximo pendente": botão de destaque (amarelo) */
 .scr-finish-actions .scr-button:nth-child(2) {
   background: #ffd23f;
   box-shadow: 0 5px 0 #e0a800;
@@ -154,51 +164,60 @@
   transform: none;
 }
 
-.scr-finish-screen button:focus-visible {
+.scr-finish-screen button:focus-visible,
+.scr-finish-screen button:focus {
   outline: 4px solid #ffd23f;
   outline-offset: 3px;
 }
 
 /* =========================================
-   TELAS MENORES
+   TABLETS E TELAS MÉDIAS
 ========================================= */
 
-@media (max-width: 1199px) {
+@media (max-width: 1024px) {
   .scr-finish-actions {
-    grid-template-columns: repeat(2, minmax(0, 280px));
+    grid-template-columns: repeat(2, minmax(0, 300px));
   }
 }
 
-@media (max-width: 760px) {
+/* =========================================
+   CELULARES E TELAS MUITO BAIXAS (libera scroll)
+========================================= */
+
+@media (max-width: 680px), (max-height: 560px) {
+  .scr-finish-screen {
+    height: auto;
+    min-height: 100dvh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 24px 16px;
+  }
+
   .scr-finish-stats {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-    margin-top: 28px;
+    gap: 12px;
+    margin-top: 22px;
   }
 
   .scr-finish-stat {
     min-height: 0;
-    gap: 10px;
-    padding: 18px 20px;
-    border-radius: 22px;
-  }
-
-  .scr-finish-stat span {
-    font-size: 18px;
+    gap: 8px;
+    padding: 16px 18px;
+    border-radius: 20px;
   }
 
   .scr-finish-message {
-    margin-top: 28px;
+    margin-top: 22px;
   }
 
   .scr-finish-actions {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-    margin-top: 32px;
+    gap: 12px;
+    margin-top: 24px;
   }
 
   .scr-finish-screen .scr-button {
-    min-height: 64px;
-    font-size: 22px;
+    min-height: 58px;
+    font-size: 20px;
   }
 }
