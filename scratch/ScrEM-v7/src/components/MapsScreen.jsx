@@ -6,6 +6,12 @@ export default function MapsScreen({
   onIniciarMapa,
   onVoltar
 }) {
+  const LEVEL_LABELS = {
+    1: 'Fácil',
+    2: 'Médio',
+    3: 'Difícil'
+  };
+
   if (tela !== 'mapas') return null;
 
   return (
@@ -35,7 +41,7 @@ export default function MapsScreen({
                     className="scr-level"
                     style={{ '--level-color': mapa.corNivel }}
                   >
-                    {mapa.nivel}
+                    {LEVEL_LABELS[mapa.nivel] ?? `Nível ${mapa.nivel}`}
                   </span>
 
                   {!mapa.fixo && (
