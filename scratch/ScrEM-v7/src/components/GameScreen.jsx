@@ -16,6 +16,7 @@ const VERDE = '#1f9d61';
 const AZUL = '#4aa8ff';
 const AZUL_TRILHA = '#2a7fd4';
 const AMARELO_SOMBRA = '#e0a800';
+const TUTORIAL_STORAGE_KEY = 'screm_tutorial_mapa_visto';
 
 const DIRECOES = {
   cima: '↑',
@@ -196,9 +197,38 @@ export default function GameScreen({
   const modalRef = useRef(null);
   useNavigationArduino(modalRef, Boolean(partida?.modal), partida?.modal?.tipo);
 
+  const [tutorialAberto, setTutorialAberto] = useState(false);
+  const tutorialModalRef = useRef(null);
+  useNavigationArduino(tutorialModalRef, tutorialAberto, 'tutorial');
+
+  // Abre o tutorial automaticamente na 1ª vez que entrar em qualquer mapa
+  useEffect(() => {
+    if (tela !== 'jogo' || !partida?.mapa) return;
+
+    try {
+      const jaViu = localStorage.getItem(TUTORIAL_STORAGE_KEY);
+      if (!jaViu) {
+        setTutorialAberto(true);
+        localStorage.setItem(TUTORIAL_STORAGE_KEY, '1');
+      }
+    } catch {
+      // Ignora caso o navegador bloqueie localStorage
+    }
+  }, [tela, partida?.mapa]);
+
   useEffect(() => {
     function handleKeyDown(event) {
       if (tela !== 'jogo' || !partida) return;
+
+      // Se o pop-up de instruções estiver aberto, Esc fecha e Enter ativa o botão
+      if (tutorialAberto) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          setTutorialAberto(false);
+        }
+        return;
+      }
 
       // Não intercepta teclas enquanto o usuário digita em um campo.
       const elemento = event.target;
@@ -280,7 +310,9 @@ export default function GameScreen({
     };
   }, [
     tela,
+    tutorialAberto,
     partida?.podeEditar,
+    partida?.modal,
     partida?.adicionarMovimento,
     partida?.executar,
     partida?.apagarComando,
@@ -443,6 +475,15 @@ export default function GameScreen({
           <button
             className="scr-button secondary"
             type="button"
+            onClick={() => setTutorialAberto(true)}
+            aria-label="Como andar no mapa"
+          >
+            ? Ajuda
+          </button>
+
+          <button
+            className="scr-button secondary"
+            type="button"
             onClick={onAlternarSom}
           >
             {som ? 'Som ✓' : 'Som ✕'}
@@ -458,44 +499,13 @@ export default function GameScreen({
         </div>
       </header>
 
-      <section className="scr-game-mission">
-        <div className="scr-game-mission-meta">
-          <span style={{ background: assunto?.cor || NAVY }}>
-            {assunto?.nome || 'Matemática'}
-          </span>
-
-          <small>Tentativas: {partida.tentativasMissao}</small>
-        </div>
-
-        <h1>{partida.missao?.texto}</h1>
-
-        {partida.dicaMostrada && (
-          <p className="scr-game-hint">
-            Dica: {partida.missao?.dica}
-          </p>
-        )}
-
-        {!partida.dicaMostrada &&
-          partida.errosSeguidos >= 3 &&
-          !partida.ocupado && (
-            <button
-              className="scr-button highlight"
-              type="button"
-              onClick={partida.mostrarDica}
-            >
-              Ver dica (H)
-            </button>
-          )}
-      </section>
-
       <div className="scr-game-layout">
+        {/* ESQUERDA: Tabuleiro maximizado */}
         <section className="scr-game-board-card" aria-label="Tabuleiro">
           <div
             className="scr-game-board"
             style={{
               '--grid-size': n,
-              // Tamanho de uma casa (em cqw = % da largura do tabuleiro).
-              // Fontes e bordas das casas são proporcionais a ele, como no canvas.
               '--cel': `${geo.cel}cqw`
             }}
           >
@@ -515,7 +525,6 @@ export default function GameScreen({
                   {celula.rotulo && (
                     <span
                       style={{
-                        // rótulos longos encolhem para caber na casa
                         '--fit': Math.min(1, 3.9 / String(celula.rotulo).length)
                       }}
                     >
@@ -590,7 +599,6 @@ export default function GameScreen({
                             opacity=".6"
                           />
 
-                          {/* bolinha numerada no canto superior esquerdo da casa */}
                           <circle
                             cx={destino.x - geo.cel * 0.3}
                             cy={destino.y - geo.cel * 0.3}
@@ -615,7 +623,6 @@ export default function GameScreen({
               </svg>
             )}
 
-            {/* O robô ocupa exatamente uma casa e desliza entre elas. */}
             <div
               className={`scr-game-robot-position ${teleportando ? 'instant' : ''}`}
               style={{
@@ -632,7 +639,6 @@ export default function GameScreen({
               />
             </div>
 
-            {/* textos flutuantes: "Escorregou!", "+3 passos!", etc. */}
             {flutuantes.map(item => (
               <div
                 key={item.id}
@@ -658,7 +664,57 @@ export default function GameScreen({
           </p>
         </section>
 
+        {/* DIREITA: Missão -> Terrenos (compacto) -> Seu caminho -> Controles */}
         <aside className="scr-game-sidebar">
+          <section className="scr-game-panel scr-game-mission">
+            <div className="scr-game-mission-meta">
+              <span style={{ background: assunto?.cor || NAVY }}>
+                {assunto?.nome || 'Matemática'}
+              </span>
+
+              <small>Tentativas: {partida.tentativasMissao}</small>
+
+              {!partida.dicaMostrada &&
+                partida.errosSeguidos >= 3 &&
+                !partida.ocupado && (
+                  <button
+                    className="scr-button highlight scr-game-hint-btn"
+                    type="button"
+                    onClick={partida.mostrarDica}
+                  >
+                    Ver dica (H)
+                  </button>
+                )}
+            </div>
+
+            <h1>{partida.missao?.texto}</h1>
+
+            {partida.dicaMostrada && (
+              <p className="scr-game-hint">
+                Dica: {partida.missao?.dica}
+              </p>
+            )}
+          </section>
+
+          <section className="scr-game-panel scr-game-legend-card" aria-label="Terrenos">
+            <div className="scr-game-legend-header">
+              <h2>Terrenos</h2>
+              <span>Obstáculo (tijolos): bloqueado</span>
+            </div>
+
+            <div className="scr-game-legend-grid-compact">
+              {TERRENOS.map(terreno => (
+                <div className="scr-game-legend-item" key={terreno.tipo}>
+                  <span className={`scr-game-legend-swatch terrain-${terreno.tipo}`} />
+                  <div className="scr-game-legend-text">
+                    <strong>{terreno.nome}</strong>
+                    <small>{terreno.regra}</small>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
           <section className="scr-game-panel scr-game-commands">
             <div className="scr-game-panel-heading">
               <h2>Seu caminho</h2>
@@ -694,27 +750,6 @@ export default function GameScreen({
                 ))}
               </div>
             )}
-          </section>
-
-          <section className="scr-game-panel scr-game-legend">
-            <h2>Cores do caminho</h2>
-
-            <div className="scr-game-legend-grid">
-              {TERRENOS.map(terreno => (
-                <div className="scr-game-legend-item" key={terreno.tipo}>
-                  <span className={`scr-game-legend-swatch terrain-${terreno.tipo}`} />
-
-                  <div>
-                    <strong>{terreno.nome}</strong>
-                    <small>{terreno.regra}</small>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <p className="scr-game-obstacle-note">
-              Cinza com tijolos: obstáculo, não pode passar.
-            </p>
           </section>
 
           <section className="scr-game-panel scr-game-controls">
@@ -835,6 +870,62 @@ export default function GameScreen({
                 onClick={acaoModal}
               >
                 {modalBotao}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {tutorialAberto && (
+        <div
+          className="scr-game-modal-backdrop"
+          onClick={() => setTutorialAberto(false)}
+        >
+          <section
+            ref={tutorialModalRef}
+            className="scr-game-modal scr-game-tutorial-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="scr-tutorial-title"
+            onClick={event => event.stopPropagation()}
+            onKeyDown={event => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.stopPropagation();
+              }
+            }}
+          >
+            <PixelRobot
+              direction="direita"
+              humor="feliz"
+              andando={true}
+              className="scr-game-modal-robot"
+            />
+
+            <h2 id="scr-tutorial-title">Como jogar no mapa</h2>
+
+            <ul className="scr-tutorial-steps">
+              <li>
+                <strong>1. Leia a missão:</strong> descubra qual número ou resultado você precisa alcançar no tabuleiro.
+              </li>
+              <li>
+                <strong>2. Monte a sequência:</strong> use as <strong>setas (ou WASD)</strong> para enfileirar os passos do robô.
+              </li>
+              <li>
+                <strong>3. Observe os terrenos:</strong> cada cor muda o movimento do robô (escorrega, dá choque ou teleporta).
+              </li>
+              <li>
+                <strong>4. Execute:</strong> aperte <strong>Enter</strong> (ou clique em <em>Executar</em>) para fazer o robô andar!
+              </li>
+            </ul>
+
+            <div className="scr-game-modal-actions">
+              <button
+                className="scr-button"
+                type="button"
+                autoFocus
+                onClick={() => setTutorialAberto(false)}
+              >
+                Entendi, vamos jogar!
               </button>
             </div>
           </section>
