@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
 const ROBOT = [
   '....rr....', '....oo....', '..oooooo..', '.oyyyyyyo.', '.owwwwwwo.',
@@ -59,6 +59,73 @@ export default function HomeScreen({
   onAlternarSom,
   onTelaCheia
 }) {
+  const soundButtonRef = useRef(null);
+  const fullscreenButtonRef = useRef(null);
+  const startButtonRef = useRef(null);
+  const howButtonRef = useRef(null);
+
+  useEffect(() => {
+    if (!active || tela !== 'inicio') return;
+
+    const frame = requestAnimationFrame(() => {
+      startButtonRef.current?.focus({ preventScroll: true });
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [active, tela]);
+
+  useEffect(() => {
+    if (!active || tela !== 'inicio') return;
+
+    function handleKeyDown(event) {
+      const key = event.key.toLowerCase();
+      const current = document.activeElement;
+
+      if (key === 'm') {
+        event.preventDefault();
+        event.stopPropagation();
+        onAlternarSom();
+        return;
+      }
+
+      if (key === 'f') {
+        event.preventDefault();
+        event.stopPropagation();
+        onTelaCheia();
+        return;
+      }
+
+      const navKeys = ['arrowright', 'arrowleft', 'arrowup', 'arrowdown', 'w', 'a', 's', 'd'];
+      if (!navKeys.includes(key)) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (key === 'arrowright' || key === 'd') {
+        if (current === startButtonRef.current) howButtonRef.current?.focus();
+        else if (current === soundButtonRef.current) fullscreenButtonRef.current?.focus();
+        else startButtonRef.current?.focus();
+      } else if (key === 'arrowleft' || key === 'a') {
+        if (current === howButtonRef.current) startButtonRef.current?.focus();
+        else if (current === fullscreenButtonRef.current) soundButtonRef.current?.focus();
+        else startButtonRef.current?.focus();
+      } else if (key === 'arrowup' || key === 'w') {
+        if (current === startButtonRef.current || current === howButtonRef.current) {
+          soundButtonRef.current?.focus();
+        }
+      } else if (key === 'arrowdown' || key === 's') {
+        if (current === soundButtonRef.current || current === fullscreenButtonRef.current) {
+          startButtonRef.current?.focus();
+        } else if (!current || current === document.body) {
+          startButtonRef.current?.focus();
+        }
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [active, tela, onAlternarSom, onTelaCheia]);
+
   if (!active || tela !== 'inicio') return null;
 
   return (
@@ -66,6 +133,7 @@ export default function HomeScreen({
       <section className="scr-page scr-home">
         <div className="scr-top-actions">
           <button
+            ref={soundButtonRef}
             className="scr-button ghost"
             type="button"
             onClick={onAlternarSom}
@@ -74,6 +142,7 @@ export default function HomeScreen({
           </button>
 
           <button
+            ref={fullscreenButtonRef}
             className="scr-button ghost"
             type="button"
             onClick={onTelaCheia}
@@ -105,6 +174,7 @@ export default function HomeScreen({
 
           <div className="scr-actions">
             <button
+              ref={startButtonRef}
               className="scr-button"
               type="button"
               onClick={() => onIrPara('assuntos')}
@@ -113,6 +183,7 @@ export default function HomeScreen({
             </button>
 
             <button
+              ref={howButtonRef}
               className="scr-button secondary"
               type="button"
               onClick={() => onIrPara('como')}
