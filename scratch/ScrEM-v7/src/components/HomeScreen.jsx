@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 
 const ROBOT = [
   '....rr....', '....oo....', '..oooooo..', '.oyyyyyyo.', '.owwwwwwo.',
@@ -13,6 +14,10 @@ function PreviewBoard() {
   const obstacles = new Set([6, 7, 12, 17, 18]);
   const terrain = { 3: 'vermelho', 11: 'azul', 14: 'amarelo', 4: 'verde', 24: 'verde' };
 
+  const randomNumbers = useMemo(() => {
+    return Array.from({ length: 25 }, () => Math.floor(Math.random() * 20) + 1);
+  }, []);
+
   return (
     <div className="scr-preview-card" aria-label="Prévia do tabuleiro">
       <div className="scr-preview-grid">
@@ -23,7 +28,7 @@ function PreviewBoard() {
 
           return (
             <span className={`scr-preview-cell ${type}`} key={index}>
-              {index === 9 ? '9' : ''}
+              {!obstacles.has(index) ? randomNumbers[index] : ''}
             </span>
           );
         })}
@@ -59,13 +64,31 @@ export default function HomeScreen({
   return (
     <main className="scr-menu scr-react-menu" aria-label="Menu inicial do ScrEM">
       <section className="scr-page scr-home">
+        <div className="scr-top-actions">
+          <button
+            className="scr-button ghost"
+            type="button"
+            onClick={onAlternarSom}
+          >
+            Som: {som ? 'ligado' : 'desligado'}
+          </button>
+
+          <button
+            className="scr-button ghost"
+            type="button"
+            onClick={onTelaCheia}
+          >
+            Tela cheia
+          </button>
+        </div>
+
         <div className="scr-home-copy">
           <span className="scr-kicker">Pensamento computacional</span>
 
           <h1>ScrEM</h1>
 
           <p className="scr-lead">
-            Programe o caminho do personagem, escolha as cores certas e resolva a missão de matemática.
+            Programe o caminho do personagem, escolha as cores certas e resolva as missões de matemática.
           </p>
 
           <p className="scr-progress" aria-live="polite">
@@ -105,24 +128,6 @@ export default function HomeScreen({
 
         <div className="scr-home-art">
           <PreviewBoard />
-        </div>
-
-        <div className="scr-top-actions">
-          <button
-            className="scr-button ghost"
-            type="button"
-            onClick={onAlternarSom}
-          >
-            Som: {som ? 'ligado' : 'desligado'}
-          </button>
-
-          <button
-            className="scr-button ghost"
-            type="button"
-            onClick={onTelaCheia}
-          >
-            Tela cheia
-          </button>
         </div>
       </section>
     </main>
