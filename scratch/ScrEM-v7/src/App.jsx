@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback, useRef } from 'react';
+import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 
 import HomeScreen from './components/HomeScreen.jsx';
 import HowToPlayScreen from './components/HowToPlayScreen.jsx';
@@ -17,6 +17,7 @@ import useGame from './hooks/useGame.js';
 import useNavigationArduino from './hooks/useNavigationArduino.js';
 
 import { progressoDe, estrelasMapa } from './game/mapUtils.js';
+import { somJogo } from './services/sound.js';
 
 const CORES_NIVEL = {
   1: '#1f9d61',
@@ -47,9 +48,30 @@ export default function App() {
     atualizarMapa
   } = useProgress();
 
+  // Controla a música tema de fundo conforme o estado "som"
+  useEffect(() => {
+    if (!som) {
+      somJogo.pararMusica();
+      return;
+    }
+
+    somJogo.iniciarMusica(true);
+
+    const desbloquear = () => somJogo.iniciarMusica(true);
+    window.addEventListener('pointerdown', desbloquear);
+    window.addEventListener('keydown', desbloquear);
+
+    return () => {
+      window.removeEventListener('pointerdown', desbloquear);
+      window.removeEventListener('keydown', desbloquear);
+      somJogo.pararMusica();
+    };
+  }, [som]);
+
   // Lógica da partida
   const game = useGame({
     progresso,
+    som,
     salvarEstrelas,
     atualizarMapa,
     irPara

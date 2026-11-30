@@ -193,7 +193,7 @@ export default function HomeScreen({
           </div>
 
           <p className="scr-shortcuts">
-            Setas ou WASD: montar · Enter: executar · Backspace: desfazer · H: dica · F: tela cheia · M: som
+            Setas ou WASD: montar · Enter: executar · Backspace: desfazer · F: tela cheia · M: som
           </p>
         </div>
 

@@ -8,8 +8,11 @@ import { gerarLayout } from '../game/layout.js';
 import { simular } from '../game/movement.js';
 import { estrelasDe } from '../game/mapUtils.js';
 
+import { somJogo } from '../services/sound.js';
+
 export default function useGame({
   progresso,
+  som = true,
   salvarEstrelas,
   atualizarMapa,
   irPara
@@ -146,6 +149,7 @@ export default function useGame({
       return;
     }
 
+    somJogo.comando(som);
     setSequencia(atual => [...atual, direcao]);
   }, [podeEditar, sequencia.length]);
 
@@ -153,6 +157,7 @@ export default function useGame({
   const apagarComando = useCallback(() => {
     if (!podeEditar) return;
 
+    somJogo.apagar(som);
     setSequencia(atual => atual.slice(0, -1));
   }, [podeEditar]);
 
@@ -160,6 +165,7 @@ export default function useGame({
   const limparComandos = useCallback(() => {
     if (!podeEditar) return;
 
+    somJogo.apagar(som);
     setSequencia([]);
   }, [podeEditar]);
 
@@ -245,6 +251,7 @@ export default function useGame({
 
   // Registra um acerto.
   const acertar = useCallback(custo => {
+    somJogo.acerto(som);
     const estrelas = estrelasDe(custo, layout.otimo[0]);
 
     salvarEstrelas(mapa, missaoK, estrelas);
@@ -291,6 +298,7 @@ export default function useGame({
 
   // Registra um erro.
   const errar = useCallback(tipo => {
+    somJogo.erro(som);
     setErrosSeguidos(atual => atual + 1);
     setStreak(0);
     setHumor('triste');
@@ -379,6 +387,7 @@ export default function useGame({
 
     const timer = setTimeout(() => {
       const passo = exec.passos[exec.indice];
+      somJogo.passo(som, passo.ev);
 
       setPos(passo.para);
       setDirVis(passo.dir);
