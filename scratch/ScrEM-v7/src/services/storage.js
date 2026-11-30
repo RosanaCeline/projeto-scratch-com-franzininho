@@ -10,14 +10,14 @@ export function carregarProgresso() {
 
     return {
       progresso: dados.progresso || {},
-      som: dados.som !== false
+      som: dados.som !== true
     };
   } catch {
     // Se o armazenamento estiver indisponível ou inválido,
     // o jogo continua funcionando sem os dados salvos.
     return {
       progresso: {},
-      som: true
+      som: false
     };
   }
 }
