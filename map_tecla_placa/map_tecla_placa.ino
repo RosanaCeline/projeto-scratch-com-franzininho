@@ -8,7 +8,7 @@ const uint8_t TECLAS[6] = {
   KEY_LEFT_ARROW,   // BT2 esquerda
   KEY_RIGHT_ARROW,  // BT3 direita
   KEY_DOWN_ARROW,   // BT4 baixo
-  'a',              // BT5 cancelar / apagar
+  KEY_BACKSPACE,    // BT5 desfazer / voltar
   ' '               // BT6 confirmar / executar
 };
 
