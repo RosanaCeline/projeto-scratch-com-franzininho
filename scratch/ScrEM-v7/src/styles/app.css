@@ -3,6 +3,8 @@
 @import './menus.css';
 @import './game.css';
 @import './finish.css';
+@import './estrelas.css';
+@import './notfound.css';
 
 .scr-loading, .scr-error {
   position: fixed;

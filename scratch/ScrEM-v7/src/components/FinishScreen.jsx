@@ -1,8 +1,51 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+import Estrelas from './Estrelas.jsx';
+import { somJogo } from '../services/sound.js';
+
+// Ritmo das estrelas enchendo: rápido, uma depois da outra.
+const INICIO_ESTRELAS = 350;
+const INTERVALO_ESTRELAS = 110;
+// A estrela "pula" ~260 ms depois de começar a encher: é aí que conta.
+const AJUSTE_PULO = 260;
+
+function reduzirMovimento() {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * Conta de 0 até `alvo`, um a um, no mesmo ritmo das estrelas.
+ * Com movimento reduzido, mostra o valor final direto.
+ */
+function useContagemEstrelas(alvo, chave) {
+  const [valor, setValor] = useState(0);
+
+  useEffect(() => {
+    if (!chave) return undefined;
+
+    if (reduzirMovimento() || alvo <= 0) {
+      setValor(alvo);
+      return undefined;
+    }
+
+    setValor(0);
+    const timers = Array.from({ length: alvo }, (_, i) =>
+      setTimeout(
+        () => setValor(i + 1),
+        INICIO_ESTRELAS + i * INTERVALO_ESTRELAS + AJUSTE_PULO
+      )
+    );
+
+    return () => timers.forEach(clearTimeout);
+  }, [alvo, chave]);
+
+  return valor;
+}
 
 export default function FinishScreen({
   tela,
   resultado,
+  som = false,
   onJogarNovamente,
   onProximo,
   onEscolherMapa,
@@ -21,13 +64,34 @@ export default function FinishScreen({
     return () => cancelAnimationFrame(frame);
   }, [tela, resultado]);
 
+  const ativo = tela === 'fim' && Boolean(resultado);
+  const estrelasContadas = useContagemEstrelas(
+    resultado?.estrelas ?? 0,
+    ativo ? resultado : null
+  );
+
+  // Um "plim" por estrela, subindo de tom. O ref evita tocar duas vezes
+  // para o mesmo resultado (o StrictMode roda os efeitos em dobro).
+  const somTocadoRef = useRef(null);
+  useEffect(() => {
+    if (!ativo || somTocadoRef.current === resultado) return;
+    somTocadoRef.current = resultado;
+
+    somJogo.estrelas(
+      som,
+      resultado.estrelas,
+      reduzirMovimento() ? 0 : INTERVALO_ESTRELAS,
+      reduzirMovimento() ? 0 : INICIO_ESTRELAS + AJUSTE_PULO
+    );
+  }, [ativo, resultado, som]);
+
   useEffect(() => {
     if (tela !== 'fim' || !resultado) return;
 
     function handleKeyDown(event) {
       const key = event.key.toLowerCase();
 
-      if (key === 'escape') {
+      if ((key === 'escape' || key === 'backspace') && !event.repeat) {
         event.preventDefault();
         event.stopPropagation();
         onEscolherMapa();
@@ -62,48 +126,84 @@ export default function FinishScreen({
   if (tela !== 'fim' || !resultado) return null;
 
   const mensagem = resultado.perfeito
-    ? '★★★ Caminho perfeito! Você achou os melhores caminhos.'
+    ? 'Caminho perfeito! Você achou os melhores caminhos.'
     : 'Ótimo trabalho! Tente os caminhos mais curtos para ganhar mais estrelas.';
+
+  // Estrelas de cada missão (resultados antigos podem não ter a lista).
+  const porMissao = resultado.estrelasPorMissao ??
+    Array.from({ length: Math.ceil(resultado.maxEstrelas / 3) }, (_, i) =>
+      Math.max(0, Math.min(3, resultado.estrelas - i * 3))
+    );
 
   const rotuloProximo = resultado.proximo?.nome ||
     (resultado.todosConcluidos ? 'Tudo concluído!' : 'Sem pendências');
 
   return (
-    <main className="scr-finish-screen" aria-label="Resultado da missão">
+    <main className="scr-finish-screen scr-screen-enter" aria-labelledby="scr-finish-title">
       <section className="scr-finish-content">
-        <h1>Mapa concluído!</h1>
+        <h1 id="scr-finish-title">Mapa concluído!</h1>
 
         <p className="scr-finish-map-name">
           {resultado.mapa.nome}
         </p>
 
-        <div className="scr-finish-stats">
-          <article className="scr-finish-stat">
-            <span>Estrelas conquistadas</span>
-            <strong>
-              ★ {resultado.estrelas} / {resultado.maxEstrelas}
-            </strong>
-            <small>
-              {resultado.perfeito ? 'Pontuação máxima!' : 'Refaça para buscar 3★ por missão'}
-            </small>
-          </article>
+        <section className="scr-finish-stars" aria-labelledby="scr-finish-stars-title">
+          <h2 id="scr-finish-stars-title" className="scr-visually-hidden">
+            Estrelas conquistadas
+          </h2>
 
-          <article className="scr-finish-stat">
-            <span>Execuções usadas</span>
+          <div className="scr-finish-total">
+            <p>
+              <span aria-hidden="true">
+                <strong>{estrelasContadas}</strong> de {resultado.maxEstrelas} estrelas
+              </span>
+              <span className="scr-visually-hidden">
+                Total: {resultado.estrelas} de {resultado.maxEstrelas} estrelas
+              </span>
+            </p>
+
+            <div className="scr-finish-bar" aria-hidden="true">
+              <span
+                style={{
+                  width: `${resultado.maxEstrelas
+                    ? (estrelasContadas / resultado.maxEstrelas) * 100
+                    : 0}%`
+                }}
+              />
+            </div>
+          </div>
+
+          <ol className="scr-finish-missions">
+            {porMissao.map((ganhas, indice) => {
+              const inicio = INICIO_ESTRELAS +
+                porMissao.slice(0, indice).reduce((soma, n) => soma + n, 0) * INTERVALO_ESTRELAS;
+
+              return (
+                <li className="scr-finish-mission" key={indice}>
+                  <span aria-hidden="true">{indice + 1}</span>
+                  <Estrelas
+                    ganhas={ganhas}
+                    total={3}
+                    inicio={inicio}
+                    intervalo={INTERVALO_ESTRELAS}
+                    rotulo={`Missão ${indice + 1}: ${ganhas} de 3 estrelas`}
+                  />
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
+        <ul className="scr-finish-stats">
+          <li>
             <strong>{resultado.tentativas}</strong>
-            <small>
-              Para concluir {resultado.totalMissoes ?? resultado.mapa?.concluir ?? resultado.mapa?.missoes?.length ?? 3} missões
-            </small>
-          </article>
-
-          <article className="scr-finish-stat">
-            <span>Acertos seguidos</span>
+            {resultado.tentativas === 1 ? ' vez' : ' vezes'} que você apertou Executar
+          </li>
+          <li>
             <strong>{resultado.maiorSequencia}</strong>
-            <small>
-              Missões vencidas sem errar
-            </small>
-          </article>
-        </div>
+            {resultado.maiorSequencia === 1 ? ' missão acertada' : ' missões acertadas'} em seguida, sem errar
+          </li>
+        </ul>
 
         <p className="scr-finish-message">{mensagem}</p>
 

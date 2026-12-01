@@ -147,6 +147,24 @@ export const somJogo = {
     tocarTom({ freq: 783.99, duracao: 0.2, tipo: 'triangle', volume: 0.36, atraso: 0.18 });
   },
 
+  // Estrelas enchendo na tela de fim: cada uma um "plim" um pouco mais agudo.
+  estrelas(ativo, quantidade, intervaloMs, atrasoMs = 0) {
+    if (!ativo || quantidade <= 0) return;
+
+    // Escala de dó maior subindo; repete a última nota se passar de 8.
+    const notas = [523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77, 1046.5];
+
+    for (let i = 0; i < quantidade; i++) {
+      tocarTom({
+        freq: notas[Math.min(i, notas.length - 1)],
+        duracao: 0.09,
+        tipo: 'triangle',
+        volume: 0.22,
+        atraso: (atrasoMs + i * intervaloMs) / 1000
+      });
+    }
+  },
+
   // Erro na missão
   erro(ativo) {
     if (!ativo) return;

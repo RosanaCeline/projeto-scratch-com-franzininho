@@ -5,6 +5,9 @@ import { MAX_CMD, CUSTO_CHOQUE } from '../game/constants.js';
 import { simular } from '../game/movement.js';
 
 import useNavigationArduino from '../hooks/useNavigationArduino.js';
+import Dialogo from './Dialogo.jsx';
+import PixelRobot from './PixelRobot.jsx';
+import Estrelas from './Estrelas.jsx';
 
 /* =========================================================
    Constantes visuais (iguais às do canvas legado)
@@ -25,92 +28,20 @@ const DIRECOES = {
   direita: '→'
 };
 
+const NOMES_TERRENO = {
+  v: 'vermelho (perde o passo)',
+  a: 'azul (escorrega)',
+  y: 'amarelo (choque)',
+  g: 'verde (atalho)',
+  o: 'obstáculo'
+};
+
 const TERRENOS = [
   { tipo: 'v', nome: 'Vermelho', regra: 'Perde o passo: fica parado.' },
   { tipo: 'a', nome: 'Azul', regra: 'Água: escorrega uma casa a mais.' },
   { tipo: 'y', nome: 'Amarelo', regra: `Choque: custa ${CUSTO_CHOQUE} passos extras.` },
   { tipo: 'g', nome: 'Verde', regra: 'Atalho: leva ao outro verde.' }
 ];
-
-// Cada linha tem 10 colunas. o contorno, y corpo, w tela, e olhos,
-// c bochecha, r antena, s sombra do corpo, g pernas.
-const ROBO_FRENTE = [
-  '....rr....', '....oo....', '..oooooo..', '.oyyyyyyo.', '.owwwwwwo.',
-  '.owewwewo.', '.ocwoowco.', '..oooooo..', '..oyyyyo..', '..oyssyo..', '..og..go..'
-];
-const ROBO_COSTAS = [
-  '....rr....', '....oo....', '..oooooo..', '.oyyyyyyo.', '.oyssssyo.',
-  '.oyyyyyyo.', '.oyssssyo.', '..oooooo..', '..oyyyyo..', '..oyssyo..', '..og..go..'
-];
-const ROBO_LADO = [
-  '...rr.....', '...oo.....', '..oooooo..', '.oyyyyyyo.', '.oyywwwwo.',
-  '.oyywewwo.', '.oyyyyyyo.', '..oooooo..', '..oyyyyo..', '..oyssyo..', '..og..go..'
-];
-
-const CORES_ROBO = {
-  o: NAVY,
-  y: '#ffd23f',
-  w: '#e8f6ff',
-  e: NAVY,
-  c: '#ff6fa0',
-  r: VERMELHO,
-  s: AMARELO_SOMBRA,
-  g: '#6b6f9c'
-};
-
-/* =========================================================
-   Robô pixelado (SVG: pixels nítidos em qualquer tamanho)
-========================================================= */
-
-function PixelRobot({ direction, humor, andando, className = '' }) {
-  const espelhar = direction === 'esquerda';
-
-  const sprite = direction === 'cima'
-    ? ROBO_COSTAS
-    : direction === 'direita' || direction === 'esquerda'
-      ? ROBO_LADO
-      : ROBO_FRENTE;
-
-  const pixels = [];
-
-  sprite.forEach((linha, r) => {
-    [...linha].forEach((ch, c) => {
-      if (ch === '.') return;
-
-      pixels.push(
-        <rect
-          key={`${r}-${c}`}
-          x={c}
-          y={r}
-          width="1"
-          height="1"
-          fill={CORES_ROBO[ch]}
-        />
-      );
-    });
-  });
-
-  return (
-    <svg
-      className={`scr-game-robot-art ${andando ? 'walking' : ''} ${className}`}
-      viewBox="0 0 10 11"
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-    >
-      {/* sombra no chão */}
-      <ellipse cx="5" cy="11.3" rx="3.4" ry="0.6" fill="rgba(13,13,107,0.18)" />
-
-      <g transform={espelhar ? 'translate(10 0) scale(-1 1)' : undefined}>
-        {pixels}
-      </g>
-
-      {/* lágrima quando está triste */}
-      {humor === 'triste' && (
-        <rect x="9" y="1" width="1" height="2" fill={AZUL} />
-      )}
-    </svg>
-  );
-}
 
 /* =========================================================
    Geometria e cores da trilha
@@ -134,6 +65,18 @@ function geometriaGrade(n) {
 // Os eventos vindos de movement.js são: perdeu, bloqueio, agua, agua_parada,
 // choque, agua_choque, atalho (e combinações com _atalho).
 const ehTeleporte = ev => Boolean(ev?.includes('atalho'));
+const ehAgua = ev => Boolean(ev?.startsWith('agua'));
+
+// Inclinação do corpo ao escorregar: o pé vai na frente, o corpo vai para trás.
+const INCLINACAO_AGUA = { direita: '-16deg', esquerda: '16deg', cima: '10deg', baixo: '-10deg' };
+
+// Casa vizinha na direção do comando (a casa de água em que o robô pisou).
+function casaVizinha(indice, direcao, n) {
+  if (direcao === 'direita') return indice + 1;
+  if (direcao === 'esquerda') return indice - 1;
+  if (direcao === 'baixo') return indice + n;
+  return indice - n;
+}
 
 // Cor da linha da trilha sobre o tabuleiro.
 function corTrilha(ev) {
@@ -185,10 +128,22 @@ function textoFlutuante(passo) {
    Tela do jogo
 ========================================================= */
 
+// Texto da janela de acerto: em que missão está e se ainda dá para melhorar.
+function textoAcerto({ estrelas, otimo, numero, total }) {
+  const progresso = numero && total ? `Missão ${numero} de ${total} concluída. ` : '';
+
+  if (estrelas >= 3) {
+    return `${progresso}Você achou o melhor caminho!`;
+  }
+
+  return `${progresso}Dá para chegar com ${otimo} passos: tente de novo para ganhar as 3 estrelas.`;
+}
+
 export default function GameScreen({
   tela,
   game,
   som,
+  telaCheiaAtiva = false,
   onAlternarSom,
   onTelaCheia
 }) {
@@ -216,19 +171,20 @@ export default function GameScreen({
     }
   }, [tela, partida?.mapa]);
 
-  useEffect(() => {
-    function handleKeyDown(event) {
-      if (tela !== 'jogo' || !partida) return;
+  // Sempre o estado mais recente da partida dentro do listener de teclado.
+  const partidaRef = useRef(partida);
+  partidaRef.current = partida;
 
-      // Se o pop-up de instruções estiver aberto, Esc fecha e Enter ativa o botão
-      if (tutorialAberto) {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          event.stopPropagation();
-          setTutorialAberto(false);
-        }
-        return;
-      }
+  useEffect(() => {
+    if (tela !== 'jogo') return undefined;
+
+    function handleKeyDown(event) {
+      const partida = partidaRef.current;
+      if (!partida) return;
+
+      // Com uma janela aberta, quem cuida das teclas é o <dialog>
+      // (Esc fecha, Enter/Espaço ativam o botão focado).
+      if (tutorialAberto || partida.modal) return;
 
       // Não intercepta teclas enquanto o usuário digita em um campo.
       const elemento = event.target;
@@ -244,6 +200,10 @@ export default function GameScreen({
       }
 
       const tecla = event.key.toLowerCase();
+
+      // Botões do cabeçalho (Sair, Ajuda, Som...) mantêm o Enter/Espaço nativo.
+      const noCabecalho = elemento instanceof HTMLElement &&
+        Boolean(elemento.closest('.scr-game-header'));
 
       const direcoes = {
         arrowup: 'cima',
@@ -266,8 +226,20 @@ export default function GameScreen({
         return;
       }
 
-      if (tecla === 'enter') {
-        if (partida.modal) return; // deixa o Enter ativar o botão do modal
+      if (tecla === 'escape') {
+        event.preventDefault();
+
+        // Durante a execução o resultado abriria outra janela por cima.
+        if (!partida.ocupado) {
+          partida.setModal({ tipo: 'sair' });
+        }
+
+        return;
+      }
+
+      // Enter (teclado) ou Espaço (botão BT6 da placa) executam.
+      if (tecla === 'enter' || tecla === ' ') {
+        if (noCabecalho) return;
 
         event.preventDefault();
 
@@ -299,6 +271,7 @@ export default function GameScreen({
       }
 
       if (tecla === 'h' && partida.podeEditar) {
+        event.preventDefault();
         partida.mostrarDica();
       }
     }
@@ -308,17 +281,7 @@ export default function GameScreen({
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [
-    tela,
-    tutorialAberto,
-    partida?.podeEditar,
-    partida?.modal,
-    partida?.adicionarMovimento,
-    partida?.executar,
-    partida?.apagarComando,
-    partida?.limparComandos,
-    partida?.mostrarDica
-  ]);
+  }, [tela, tutorialAberto]);
 
   const simulacao = useMemo(() => {
     if (!partida?.layout || !partida.sequencia.length) return null;
@@ -348,10 +311,17 @@ export default function GameScreen({
     setFlutuantes(lista => [...lista, { id, ...info }]);
 
     // some depois da animação (1100 ms, igual ao canvas)
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       setFlutuantes(lista => lista.filter(item => item.id !== id));
     }, 1100);
+
+    return () => clearTimeout(timer);
   }, [indiceExec]);
+
+  // Ao sair do jogo, descarta textos flutuantes que sobraram.
+  useEffect(() => {
+    if (tela !== 'jogo') setFlutuantes([]);
+  }, [tela]);
 
   const passos = partida?.exec
     ? partida.exec.passos
@@ -381,6 +351,12 @@ export default function GameScreen({
   const passoAtual = partida.exec ? passos[indiceAtual] : null;
   const teleportando = Boolean(passoAtual && ehTeleporte(passoAtual.ev));
 
+  // Água: escorrega (ev "agua*") ou só se desequilibra (ev "agua_parada").
+  const naAgua = Boolean(passoAtual && ehAgua(passoAtual.ev));
+  const escorregou = naAgua && passoAtual.ev !== 'agua_parada' && !teleportando;
+  const efeitoRobo = !naAgua ? '' : escorregou ? 'escorrega' : 'balanca';
+  const casaAgua = naAgua ? casaVizinha(passoAtual.de, passoAtual.dir, n) : -1;
+
   const assunto = ASSUNTOS.find(
     item => item.id === mapa.assunto
   );
@@ -393,22 +369,30 @@ export default function GameScreen({
     partida.setModal(null);
   }
 
+  // Botão principal da janela.
   function acaoModal() {
     if (modal?.tipo === 'sucesso') {
       partida.proximaMissao();
       return;
     }
 
+    if (modal?.tipo === 'sair') {
+      partida.sair();
+      return;
+    }
+
     fecharModal();
   }
 
-  function repetirMissaoAtual() {
-    if (typeof partida.tentarNovamente === 'function') {
-      partida.tentarNovamente();
-    } else {
-      partida.limparComandos?.();
-      fecharModal();
+  // Esc / clique fora. Numa missão vencida, fechar = seguir em frente
+  // (senão daria para executar de novo e contar o acerto outra vez).
+  function cancelarModal() {
+    if (modal?.tipo === 'sucesso') {
+      partida.proximaMissao();
+      return;
     }
+
+    fecharModal();
   }
 
   const celulas = layout.rot.map((rotulo, indice) => {
@@ -424,6 +408,20 @@ export default function GameScreen({
     };
   });
 
+  // Texto lido por leitores de tela para cada casa.
+  function descreverCasa(celula) {
+    const partes = [
+      `Linha ${Math.floor(celula.indice / n) + 1}, coluna ${(celula.indice % n) + 1}`
+    ];
+
+    if (celula.rotulo) partes.push(String(celula.rotulo));
+    if (NOMES_TERRENO[celula.tipo]) partes.push(NOMES_TERRENO[celula.tipo]);
+    if (celula.inicio) partes.push('início');
+    if (celula.indice === posicao) partes.push('robô aqui');
+
+    return partes.join(', ');
+  }
+
   const modalHumor = modal?.tipo === 'erro'
     ? 'triste'
     : modal?.tipo === 'sucesso'
@@ -435,14 +433,24 @@ export default function GameScreen({
       ? 'Não foi dessa vez'
       : modal?.tipo === 'dica'
         ? 'Dica'
-        : 'Muito bem!'
+        : modal?.tipo === 'sair'
+          ? 'Sair do mapa?'
+          : 'Muito bem!'
   );
 
+  const modalTexto = modal?.tipo === 'sair'
+    ? 'O progresso das missões já vencidas fica salvo, mas a missão atual recomeça.'
+    : modal?.tipo === 'sucesso'
+      ? textoAcerto(modal)
+      : modal?.texto;
+
   const modalBotao = modal?.tipo === 'sucesso'
-    ? 'Próxima missão'
+    ? (modal.ultima ? 'Ver resultado' : 'Próxima missão')
     : modal?.tipo === 'erro'
       ? 'Tentar de novo'
-      : 'Continuar';
+      : modal?.tipo === 'sair'
+        ? 'Sair'
+        : 'Continuar';
 
   return (
     <main className="scr-game" aria-label="Partida ScrEM">
@@ -466,7 +474,8 @@ export default function GameScreen({
 
           <div
             className="scr-game-dots"
-            aria-label={`${partida.acertos} missões concluídas`}
+            role="img"
+            aria-label={`${partida.acertos} de ${totalMissoes} missões concluídas`}
           >
             {Array.from({ length: totalMissoes }, (_, i) => (
               <i key={i} className={i < partida.acertos ? 'done' : ''} />
@@ -485,22 +494,23 @@ export default function GameScreen({
             className="scr-button secondary"
             type="button"
             onClick={() => setTutorialAberto(true)}
-            aria-label="Como andar no mapa"
           >
-            ? Ajuda
+            <span aria-hidden="true">? </span>Ajuda
           </button>
 
           <button
             className="scr-button secondary"
             type="button"
+            aria-pressed={som}
             onClick={onAlternarSom}
           >
-            {som ? 'Som ✓' : 'Som ✕'}
+            Som <span aria-hidden="true">{som ? '✓' : '✕'}</span>
           </button>
 
           <button
             className="scr-button secondary"
             type="button"
+            aria-pressed={telaCheiaAtiva}
             onClick={onTelaCheia}
           >
             Tela cheia
@@ -518,21 +528,26 @@ export default function GameScreen({
               '--cel': `${geo.cel}cqw`
             }}
           >
-            <div className="scr-game-cells">
+            <div
+              className="scr-game-cells"
+              role="list"
+              aria-label={`Tabuleiro ${n} por ${n}`}
+            >
               {celulas.map(celula => (
                 <div
                   key={celula.indice}
+                  role="listitem"
                   className={`scr-game-cell terrain-${celula.tipo} ${
                     celula.visitada ? 'visited' : ''
                   } ${celula.alvo ? 'target' : ''}`}
-                  aria-label={`Casa ${celula.indice + 1}${
-                    celula.inicio ? ', início' : ''
-                  }${celula.rotulo ? `, ${celula.rotulo}` : ''}${
-                    celula.tipo === 'o' ? ', obstáculo' : ''
-                  }`}
                 >
+                  <span className="scr-visually-hidden">
+                    {descreverCasa(celula)}
+                  </span>
+
                   {celula.rotulo && (
                     <span
+                      aria-hidden="true"
                       style={{
                         '--fit': Math.min(1, 3.9 / String(celula.rotulo).length)
                       }}
@@ -541,7 +556,7 @@ export default function GameScreen({
                     </span>
                   )}
 
-                  {celula.inicio && <small>INÍCIO</small>}
+                  {celula.inicio && <small aria-hidden="true">INÍCIO</small>}
                 </div>
               ))}
             </div>
@@ -633,7 +648,9 @@ export default function GameScreen({
             )}
 
             <div
-              className={`scr-game-robot-position ${teleportando ? 'instant' : ''}`}
+              className={`scr-game-robot-position ${teleportando ? 'instant' : ''} ${
+                escorregou ? 'slide' : ''
+              }`}
               style={{
                 left: `${(posicao % n) * (geo.cel + geo.gap)}%`,
                 top: `${Math.floor(posicao / n) * (geo.cel + geo.gap)}%`,
@@ -641,12 +658,37 @@ export default function GameScreen({
                 height: `${geo.cel}%`
               }}
             >
-              <PixelRobot
-                direction={partida.dirVis}
-                humor={partida.humor}
-                andando={Boolean(partida.exec)}
-              />
+              {/* A key muda a cada passo na água: a animação recomeça. */}
+              <div
+                key={efeitoRobo ? `agua-${indiceAtual}` : 'robo'}
+                className={`scr-game-robot-fx ${efeitoRobo}`}
+                style={{ '--incl': INCLINACAO_AGUA[passoAtual?.dir] || '0deg' }}
+              >
+                <PixelRobot
+                  direction={partida.dirVis}
+                  humor={partida.humor}
+                  andando={Boolean(partida.exec)}
+                />
+              </div>
             </div>
+
+            {/* Respingos na casa de água em que o robô pisou. */}
+            {casaAgua >= 0 && (
+              <div
+                key={`respingo-${indiceAtual}`}
+                className="scr-game-splash"
+                aria-hidden="true"
+                style={{
+                  left: `${(casaAgua % n) * (geo.cel + geo.gap)}%`,
+                  top: `${Math.floor(casaAgua / n) * (geo.cel + geo.gap)}%`,
+                  width: `${geo.cel}%`,
+                  height: `${geo.cel}%`
+                }}
+              >
+                <i /><i /><i /><i />
+                <b />
+              </div>
+            )}
 
             {flutuantes.map(item => (
               <div
@@ -664,7 +706,7 @@ export default function GameScreen({
             ))}
           </div>
 
-          <p className="scr-game-board-info">
+          <p className="scr-game-board-info" aria-live="polite">
             {!partida.sequencia.length
               ? 'Monte o caminho com as setas: a trilha aparece aqui.'
               : bloqueio >= 0
@@ -684,7 +726,7 @@ export default function GameScreen({
               <small>Tentativas: {partida.tentativasMissao}</small>
 
               {!partida.dicaMostrada &&
-                partida.errosSeguidos >= 3 &&
+                partida.errosSeguidos >= partida.dicaAposErros &&
                 !partida.ocupado && (
                   <button
                     className="scr-button highlight scr-game-hint-btn"
@@ -740,20 +782,26 @@ export default function GameScreen({
                 Use as setas para montar o caminho.
               </p>
             ) : (
-              <div className="scr-game-command-list">
+              <div
+                className="scr-game-command-list"
+                role="list"
+                aria-label="Comandos do caminho"
+              >
                 {partida.sequencia.map((direcao, i) => (
                   <span
                     key={`${direcao}-${i}`}
+                    role="listitem"
+                    aria-label={`${i + 1}: ${direcao}`}
                     className={`${
                       i === indiceAtual ? 'current' : ''
                     } ${
                       partida.exec && i < indiceAtual ? 'executed' : ''
                     }`}
                   >
-                    {DIRECOES[direcao]}
+                    <span aria-hidden="true">{DIRECOES[direcao]}</span>
 
                     {passos[i]?.ev && (
-                      <i style={{ background: corChip(passos[i].ev) }} />
+                      <i aria-hidden="true" style={{ background: corChip(passos[i].ev) }} />
                     )}
                   </span>
                 ))}
@@ -816,7 +864,7 @@ export default function GameScreen({
                 disabled={comandosBloqueados || !partida.sequencia.length}
                 onClick={partida.apagarComando}
               >
-                Desfazer (⌫)
+                Desfazer <span aria-hidden="true">(⌫)</span>
               </button>
 
               <button
@@ -839,117 +887,112 @@ export default function GameScreen({
       )}
 
       {modal && (
-        <div className="scr-game-modal-backdrop">
-          <section
-            ref={modalRef}
-            className="scr-game-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="scr-game-modal-title"
-            onKeyDown={event => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.stopPropagation();
-              }
-            }}
-          >
-            <PixelRobot
-              direction="baixo"
-              humor={modalHumor}
-              andando={false}
-              className="scr-game-modal-robot"
-            />
+        <Dialogo
+          key={modal.tipo}
+          ref={modalRef}
+          rotuloId="scr-game-modal-title"
+          onCancelar={cancelarModal}
+          fecharAoClicarFora={modal.tipo !== 'sucesso'}
+        >
+          <PixelRobot
+            direction="baixo"
+            humor={modalHumor}
+            andando={false}
+            className="scr-game-modal-robot"
+          />
 
-            <h2 id="scr-game-modal-title">{modalTitulo}</h2>
+          <h2 id="scr-game-modal-title">{modalTitulo}</h2>
 
-            <p>{modal.texto}</p>
+          <p>{modalTexto}</p>
 
+          {modal.tipo === 'sucesso' && (
+            <div className="scr-game-modal-result">
+              <Estrelas
+                ganhas={modal.estrelas || 0}
+                total={3}
+                inicio={220}
+                intervalo={170}
+                className="scr-game-modal-stars"
+              />
+              <span className="scr-game-modal-cost">{modal.custo} passos</span>
+            </div>
+          )}
+
+          <div className="scr-game-modal-actions">
             {modal.tipo === 'sucesso' && (
-              <p>
-                {'★'.repeat(modal.estrelas || 0)}
-                {'☆'.repeat(Math.max(0, 3 - (modal.estrelas || 0)))}
-                {'  ·  '}
-                {modal.custo} passos
-              </p>
+              <button
+                className="scr-button secondary"
+                type="button"
+                onClick={partida.repetirMissao}
+              >
+                Tentar de novo
+              </button>
             )}
 
-            <div className="scr-game-modal-actions">
-              {modal.tipo === 'sucesso' && (
-                <button
-                  className="scr-button secondary"
-                  type="button"
-                  onClick={repetirMissaoAtual}
-                >
-                  Tentar de novo
-                </button>
-              )}
-
+            {modal.tipo === 'sair' && (
               <button
-                className="scr-button"
+                className="scr-button secondary"
                 type="button"
-                autoFocus
-                onClick={acaoModal}
+                onClick={fecharModal}
               >
-                {modalBotao}
+                Continuar jogando
               </button>
-            </div>
-          </section>
-        </div>
+            )}
+
+            <button
+              className="scr-button"
+              type="button"
+              data-autofocus
+              onClick={acaoModal}
+            >
+              {modalBotao}
+            </button>
+          </div>
+        </Dialogo>
       )}
 
-      {tutorialAberto && (
-        <div
-          className="scr-game-modal-backdrop"
-          onClick={() => setTutorialAberto(false)}
+      {tutorialAberto && !modal && (
+        <Dialogo
+          ref={tutorialModalRef}
+          rotuloId="scr-tutorial-title"
+          className="scr-game-tutorial-modal"
+          onCancelar={() => setTutorialAberto(false)}
         >
-          <section
-            ref={tutorialModalRef}
-            className="scr-game-modal scr-game-tutorial-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="scr-tutorial-title"
-            onClick={event => event.stopPropagation()}
-            onKeyDown={event => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.stopPropagation();
-              }
-            }}
-          >
-            <PixelRobot
-              direction="direita"
-              humor="feliz"
-              andando={true}
-              className="scr-game-modal-robot"
-            />
+          <PixelRobot
+            direction="direita"
+            humor="feliz"
+            andando={true}
+            className="scr-game-modal-robot"
+          />
 
-            <h2 id="scr-tutorial-title">Como jogar no mapa</h2>
+          <h2 id="scr-tutorial-title">Como jogar no mapa</h2>
 
-            <ul className="scr-tutorial-steps">
-              <li>
-                <strong>1. Leia a missão:</strong> descubra qual número ou resultado você precisa alcançar no tabuleiro.
-              </li>
-              <li>
-                <strong>2. Monte a sequência:</strong> use as <strong>setas (ou WASD)</strong> para enfileirar os passos do robô.
-              </li>
-              <li>
-                <strong>3. Observe os terrenos:</strong> cada cor muda o movimento do robô (escorrega, dá choque ou teleporta).
-              </li>
-              <li>
-                <strong>4. Execute:</strong> aperte <strong>Enter</strong> (ou clique em <em>Executar</em>) para fazer o robô andar!
-              </li>
-            </ul>
+          <ol className="scr-tutorial-steps">
+            <li>
+              <strong>Leia a missão:</strong> descubra qual número ou resultado você precisa alcançar no tabuleiro.
+            </li>
+            <li>
+              <strong>Monte a sequência:</strong> use as <strong>setas (ou WASD)</strong> para enfileirar os passos do robô.
+            </li>
+            <li>
+              <strong>Observe os terrenos:</strong> cada cor muda o movimento do robô (escorrega, dá choque ou teleporta).
+            </li>
+            <li>
+              <strong>Execute:</strong> aperte <strong>Enter</strong> (ou clique em <em>Executar</em>) para fazer o robô andar!
+            </li>
+          </ol>
 
-            <div className="scr-game-modal-actions">
-              <button
-                className="scr-button"
-                type="button"
-                autoFocus
-                onClick={() => setTutorialAberto(false)}
-              >
-                Entendi, vamos jogar!
-              </button>
-            </div>
-          </section>
-        </div>
+          <div className="scr-game-modal-actions">
+            <button
+              className="scr-button"
+              type="button"
+              data-autofocus
+              onClick={() => setTutorialAberto(false)}
+            >
+              Entendi, vamos jogar!
+            </button>
+          </div>
+        </Dialogo>
       )}
     </main>
   );

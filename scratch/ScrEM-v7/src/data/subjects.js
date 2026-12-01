@@ -4,7 +4,7 @@ export const ASSUNTOS = [
     nome: 'Multiplicação',
     cor: '#ffc93c',
     icone: '×',
-    mapas_desc: 'Tabuadas para aquecer',
+    mapasDescricao: 'Tabuadas para aquecer',
     area: 'matematica'
   },
   {
@@ -12,7 +12,7 @@ export const ASSUNTOS = [
     nome: 'Adição e subtração',
     cor: '#2ed3a0',
     icone: '±',
-    mapas_desc: 'Somas e diferenças até 20',
+    mapasDescricao: 'Somas e diferenças até 20',
     area: 'matematica'
   },
   {
@@ -20,7 +20,7 @@ export const ASSUNTOS = [
     nome: 'Potências e raízes',
     cor: '#9b8cff',
     icone: '√',
-    mapas_desc: 'Potências e raízes quadradas',
+    mapasDescricao: 'Potências e raízes quadradas',
     area: 'matematica'
   },
   {
@@ -28,7 +28,7 @@ export const ASSUNTOS = [
     nome: 'Porcentagem e frações',
     cor: '#ff9150',
     icone: '%',
-    mapas_desc: 'Porcentagens e frações',
+    mapasDescricao: 'Porcentagens e frações',
     area: 'matematica'
   },
   {
@@ -36,7 +36,7 @@ export const ASSUNTOS = [
     nome: 'Funções',
     cor: '#4aa8ff',
     icone: 'f(x)',
-    mapas_desc: 'Valores de funções',
+    mapasDescricao: 'Valores de funções',
     area: 'matematica'
   },
   {
@@ -44,7 +44,7 @@ export const ASSUNTOS = [
     nome: 'Equações e progressões',
     cor: '#ff6fa0',
     icone: '=',
-    mapas_desc: 'Achar x e termos de sequências',
+    mapasDescricao: 'Achar x e termos de sequências',
     area: 'matematica'
   },
   {
@@ -52,7 +52,7 @@ export const ASSUNTOS = [
     nome: 'Geometria e trigonometria',
     cor: '#3fd0c9',
     icone: '△',
-    mapas_desc: 'Áreas, Pitágoras e ângulos',
+    mapasDescricao: 'Áreas, Pitágoras e ângulos',
     area: 'matematica'
   }
 ];

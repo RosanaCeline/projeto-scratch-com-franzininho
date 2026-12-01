@@ -6,6 +6,7 @@ import SubjectsScreen from './components/SubjectsScreen.jsx';
 import MapsScreen from './components/MapsScreen.jsx';
 import GameScreen from './components/GameScreen.jsx';
 import FinishScreen from './components/FinishScreen.jsx';
+import NotFoundScreen from './components/NotFoundScreen.jsx';
 
 import { ASSUNTOS } from './data/subjects.js';
 import { MAPAS } from './data/maps.js';
@@ -19,13 +20,31 @@ import useNavigationArduino from './hooks/useNavigationArduino.js';
 import { progressoDe, estrelasMapa } from './game/mapUtils.js';
 import { somJogo } from './services/sound.js';
 
+// Cores dos selos de dificuldade (texto branco com contraste ≥ 4.5:1).
 const CORES_NIVEL = {
-  1: '#1f9d61',
-  2: '#c98a00',
-  3: '#d6455b'
+  1: '#17784a',
+  2: '#8a5a00',
+  3: '#b8283f'
 };
 
+const TITULOS = {
+  inicio: 'Início',
+  como: 'Como jogar',
+  assuntos: 'Escolha um assunto',
+  mapas: 'Escolha um mapa',
+  jogo: 'Jogando',
+  fim: 'Mapa concluído'
+};
+
+// Qualquer endereço fora da raiz do app é uma página que não existe.
+function enderecoInexistente() {
+  const base = import.meta.env.BASE_URL;
+  const caminho = window.location.pathname;
+  return caminho !== base && caminho !== `${base}index.html`;
+}
+
 export default function App() {
+  const [naoEncontrada, setNaoEncontrada] = useState(enderecoInexistente);
   // Navegação
   const {
     tela,
@@ -37,6 +56,15 @@ export default function App() {
   useNavigationArduino(raizRef, tela !== 'jogo', tela);
 
   const [assuntoSelecionado, setAssuntoSelecionado] = useState(0);
+  const [ultimoMapaId, setUltimoMapaId] = useState(null);
+  const [telaCheiaAtiva, setTelaCheiaAtiva] = useState(false);
+
+  // Acompanha a tela cheia (também quando o usuário sai com Esc/F11).
+  useEffect(() => {
+    const atualizar = () => setTelaCheiaAtiva(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', atualizar);
+    return () => document.removeEventListener('fullscreenchange', atualizar);
+  }, []);
 
   // Progresso e som
   const {
@@ -76,6 +104,17 @@ export default function App() {
     atualizarMapa,
     irPara
   });
+
+  // Título da aba e aviso para leitores de tela a cada troca de tela.
+  const tituloTela = naoEncontrada
+    ? 'Página não encontrada'
+    : tela === 'mapas' && ASSUNTOS[assuntoSelecionado]
+    ? `${ASSUNTOS[assuntoSelecionado].nome}: escolha um mapa`
+    : TITULOS[tela] ?? '';
+
+  useEffect(() => {
+    document.title = tituloTela ? `${tituloTela} · ScrEM` : 'ScrEM';
+  }, [tituloTela]);
 
   // Assunto atualmente selecionado
   const assuntoAtual = ASSUNTOS[assuntoSelecionado];
@@ -123,7 +162,7 @@ export default function App() {
 
         return {
           ...mapa,
-          corNivel: CORES_NIVEL[mapa.nivel] || '#6b6f9c',
+          corNivel: CORES_NIVEL[mapa.nivel] || '#55597f',
           concluido: dados.concluido,
           estrelas: estrelasMapa(mapa, progresso),
           maxEstrelas: mapa.missoes.length * 3,
@@ -139,6 +178,18 @@ export default function App() {
     irPara('mapas');
   }, [irPara]);
 
+  // Inicia um mapa lembrando de onde ele veio (para voltar ao mesmo cartão).
+  const iniciarMapa = useCallback(mapaId => {
+    const mapa = MAPAS.find(item => item.id === mapaId);
+    const indiceAssunto = ASSUNTOS.findIndex(
+      assunto => assunto.id === mapa?.assunto
+    );
+
+    if (indiceAssunto >= 0) setAssuntoSelecionado(indiceAssunto);
+    setUltimoMapaId(mapaId);
+    game.iniciarMapa(mapaId);
+  }, [game.iniciarMapa]);
+
   // Abre a tela de tela cheia.
   const telaCheia = useCallback(() => {
     if (!document.fullscreenElement) {
@@ -152,25 +203,32 @@ export default function App() {
   const iniciarProximoMapa = useCallback(() => {
     if (!game.resultado?.proximo) return;
 
-    const proximo = game.resultado.proximo;
-    const indiceAssunto = ASSUNTOS.findIndex(
-      assunto => assunto.id === proximo.assunto
-    );
+    iniciarMapa(game.resultado.proximo.id);
+  }, [game.resultado, iniciarMapa]);
 
-    if (indiceAssunto >= 0) {
-      setAssuntoSelecionado(indiceAssunto);
-    }
+  const sairDaPaginaInexistente = useCallback(() => {
+    window.history.replaceState(null, '', import.meta.env.BASE_URL);
+    setNaoEncontrada(false);
+    irPara('inicio');
+  }, [irPara]);
 
-    game.iniciarMapa(proximo.id);
-  }, [game.resultado, game.iniciarMapa]);
+  if (naoEncontrada) {
+    return <NotFoundScreen onVoltar={sairDaPaginaInexistente} />;
+  }
 
   return (
     <div ref={raizRef} style={{ display: 'contents' }}>
+      {/* Anuncia a tela atual para leitores de tela. */}
+      <p className="scr-visually-hidden" aria-live="polite" aria-atomic="true">
+        {tituloTela}
+      </p>
+
       <HomeScreen
         active={tela === 'inicio'}
         tela={tela}
         progresso={resumo}
         som={som}
+        telaCheiaAtiva={telaCheiaAtiva}
         onIrPara={irPara}
         onAlternarSom={alternarSom}
         onTelaCheia={telaCheia}
@@ -186,6 +244,7 @@ export default function App() {
       <SubjectsScreen
         tela={tela}
         assuntos={assuntos}
+        indiceInicial={assuntoSelecionado}
         onSelecionarAssunto={selecionarAssunto}
         onVoltar={() => voltar()}
       />
@@ -194,7 +253,8 @@ export default function App() {
         tela={tela}
         assunto={assuntoAtual}
         mapas={mapas}
-        onIniciarMapa={game.iniciarMapa}
+        mapaInicialId={ultimoMapaId}
+        onIniciarMapa={iniciarMapa}
         onVoltar={() => voltar()}
       />
 
@@ -202,6 +262,7 @@ export default function App() {
         tela={tela}
         game={game}
         som={som}
+        telaCheiaAtiva={telaCheiaAtiva}
         onAlternarSom={alternarSom}
         onTelaCheia={telaCheia}
       />
@@ -209,6 +270,7 @@ export default function App() {
       <FinishScreen
         tela={tela}
         resultado={game.resultado}
+        som={som}
         onJogarNovamente={game.jogarNovamente}
         onProximo={iniciarProximoMapa}
         onEscolherMapa={() => irPara('mapas')}

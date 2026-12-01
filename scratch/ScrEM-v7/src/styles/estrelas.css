@@ -1,0 +1,96 @@
+/* =========================================
+   ESTRELAS ANIMADAS (componente Estrelas.jsx)
+   Cada estrela ganha enche de amarelo de baixo para cima e dá um "pulo".
+========================================= */
+
+.scr-estrelas {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--estrela-tamanho, 1em) * .14);
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.scr-estrela {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--estrela-tamanho, 1em);
+  height: var(--estrela-tamanho, 1em);
+}
+
+.scr-estrela svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.scr-estrela svg path {
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+/* Contorno da estrela que falta. */
+.scr-estrela-vazia path {
+  fill: #e6e8f2;
+  stroke: #c3c7dc;
+}
+
+/* Recheio amarelo: sobe de baixo para cima. */
+.scr-estrela-cheia {
+  clip-path: inset(100% 0 0 0);
+  animation: scr-estrela-encher 340ms cubic-bezier(.3, .7, .3, 1) var(--atraso) forwards;
+}
+
+.scr-estrela-cheia path {
+  fill: var(--cor-amarelo, #ffd23f);
+  stroke: #e0a800;
+}
+
+/* "Pulo" quando termina de encher. */
+.scr-estrela.is-ganha {
+  animation: scr-estrela-pulo 360ms cubic-bezier(.3, 1.6, .5, 1) calc(var(--atraso) + 260ms) both;
+}
+
+/* Brilho que se espalha em volta. */
+.scr-estrela.is-ganha::after {
+  content: "";
+  position: absolute;
+  inset: -22%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 210, 63, .55) 0 38%, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  animation: scr-estrela-brilho 520ms ease-out calc(var(--atraso) + 240ms) both;
+}
+
+@keyframes scr-estrela-encher {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes scr-estrela-pulo {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.28) rotate(-6deg); }
+  100% { transform: scale(1); }
+}
+
+@keyframes scr-estrela-brilho {
+  0% { opacity: 0; transform: scale(.4); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scr-estrela-cheia,
+  .scr-estrela.is-ganha,
+  .scr-estrela.is-ganha::after {
+    animation-delay: 0ms !important;
+  }
+
+  .scr-estrela.is-ganha::after {
+    display: none;
+  }
+}

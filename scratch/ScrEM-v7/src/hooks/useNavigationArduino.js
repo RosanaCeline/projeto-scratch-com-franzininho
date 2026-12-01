@@ -24,16 +24,27 @@ export default function useNavigationArduino(ref, ativo = true, chave = null) {
 
     if (!ativo || !raiz) return undefined;
 
+    // Botões com tabindex="-1" (ex.: setas do carrossel, feitas para o mouse)
+    // ficam fora da navegação por setas.
     const listarBotoes = () =>
-      [...raiz.querySelectorAll('button:not(:disabled)')];
+      [...raiz.querySelectorAll('button:not(:disabled):not([tabindex="-1"])')];
 
-    // foco inicial, como o canvas fazia com navs[0]
-    listarBotoes()[0]?.focus({ preventScroll: true });
+    // Foco inicial: o botão marcado com data-autofocus ou, se não houver, o
+    // primeiro (como o canvas fazia com navs[0]). Se a própria tela já colocou
+    // o foco num botão dela, respeita.
+    const focoAtual = document.activeElement;
+    const telaJaFocou = focoAtual && focoAtual !== document.body &&
+      raiz.contains(focoAtual);
+
+    if (!telaJaFocou) {
+      const preferido = raiz.querySelector('[data-autofocus]:not(:disabled)');
+      (preferido || listarBotoes()[0])?.focus({ preventScroll: true });
+    }
 
     function aoTeclar(evento) {
       const direcao = SETAS[evento.key];
 
-      if (!direcao) return;
+      if (!direcao || evento.defaultPrevented) return;
 
       const botoes = listarBotoes();
 

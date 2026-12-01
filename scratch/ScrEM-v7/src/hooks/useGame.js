@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { CONFIG } from '../data/config.js';
 import { MAPAS } from '../data/maps.js';
@@ -48,6 +48,42 @@ export default function useGame({
 
   const [resultado, setResultado] = useState(null);
 
+  // true quando a pessoa escolheu "Tentar de novo" numa missão já vencida:
+  // o novo acerto melhora as estrelas, mas não conta como outra missão.
+  const [repetindo, setRepetindo] = useState(false);
+
+  // Sempre o valor atual do som, mesmo dentro de callbacks memorizados.
+  const somRef = useRef(som);
+  somRef.current = som;
+
+  // Timers pendentes (pausas após acerto/erro). São cancelados ao sair,
+  // trocar de missão ou desmontar, para não navegar depois da hora.
+  const timersRef = useRef(new Set());
+
+  const agendar = useCallback((funcao, atraso) => {
+    const id = setTimeout(() => {
+      timersRef.current.delete(id);
+      funcao();
+    }, atraso);
+
+    timersRef.current.add(id);
+  }, []);
+
+  const cancelarTimers = useCallback(() => {
+    timersRef.current.forEach(clearTimeout);
+    timersRef.current.clear();
+  }, []);
+
+  useEffect(() => cancelarTimers, [cancelarTimers]);
+
+  // Mensagens rápidas somem sozinhas.
+  useEffect(() => {
+    if (!toast) return undefined;
+
+    const id = setTimeout(() => setToast(null), 2600);
+    return () => clearTimeout(id);
+  }, [toast]);
+
   // Embaralha uma lista sem modificar a original.
   const embaralhar = useCallback(array => {
     const copia = [...array];
@@ -62,6 +98,8 @@ export default function useGame({
 
   // Limpa os dados temporários da missão.
   const limparPartida = useCallback(() => {
+    cancelarTimers();
+    setRepetindo(false);
     setSequencia([]);
     setPos(0);
     setVisitas([]);
@@ -74,7 +112,7 @@ export default function useGame({
     setDicaMostrada(false);
     setHumor('normal');
     setDirVis('baixo');
-  }, []);
+  }, [cancelarTimers]);
 
   // Sorteia uma missão do banco.
   const sortearMissao = useCallback((mapaAtual, bancoAtual = []) => {
@@ -149,7 +187,7 @@ export default function useGame({
       return;
     }
 
-    somJogo.comando(som);
+    somJogo.comando(somRef.current);
     setSequencia(atual => [...atual, direcao]);
   }, [podeEditar, sequencia.length]);
 
@@ -157,7 +195,7 @@ export default function useGame({
   const apagarComando = useCallback(() => {
     if (!podeEditar) return;
 
-    somJogo.apagar(som);
+    somJogo.apagar(somRef.current);
     setSequencia(atual => atual.slice(0, -1));
   }, [podeEditar]);
 
@@ -165,7 +203,7 @@ export default function useGame({
   const limparComandos = useCallback(() => {
     if (!podeEditar) return;
 
-    somJogo.apagar(som);
+    somJogo.apagar(somRef.current);
     setSequencia([]);
   }, [podeEditar]);
 
@@ -193,30 +231,26 @@ export default function useGame({
     if (!mapa) return;
 
     const progressoAtual = progresso[mapa.id] || {};
-    const tentativasAnteriores = progressoAtual.tentativas || 0;
-
     const tentativasRegistradas =
-        (progressoAtual.tentativas || 0) + tentativasMapa;
+      (progressoAtual.tentativas || 0) + tentativasMapa;
 
     atualizarMapa(mapa.id, {
       concluido: true,
       tentativas: tentativasRegistradas
     });
 
-    const estrelas = [
-    ...(progresso[mapa.id]?.estrelas || [])
-    ];
+    const estrelas = [...(progressoAtual.estrelas || [])];
 
     if (indiceUltima >= 0) {
-    estrelas[indiceUltima] = Math.max(
+      estrelas[indiceUltima] = Math.max(
         estrelas[indiceUltima] || 0,
         estrelasUltima
-    );
+      );
     }
 
     const totalEstrelas = estrelas.reduce(
-    (soma, valor) => soma + (valor || 0),
-    0
+      (soma, valor) => soma + (valor || 0),
+      0
     );
 
     const maxEstrelas = mapa.missoes.length * 3;
@@ -225,6 +259,7 @@ export default function useGame({
       mapa,
       estrelas: totalEstrelas,
       maxEstrelas,
+      estrelasPorMissao: mapa.missoes.map((_, i) => estrelas[i] || 0),
       tentativas: tentativasMapa,
       maiorSequencia: maxSeq,
       perfeito: totalEstrelas === maxEstrelas,
@@ -251,10 +286,40 @@ export default function useGame({
 
   // Registra um acerto.
   const acertar = useCallback(custo => {
-    somJogo.acerto(som);
+    somJogo.acerto(somRef.current);
     const estrelas = estrelasDe(custo, layout.otimo[0]);
 
     salvarEstrelas(mapa, missaoK, estrelas);
+    setHumor('feliz');
+    setPendente(true);
+
+    const necessario = mapa.concluir || mapa.missoes.length;
+    const otimo = layout.otimo[0];
+
+    // Janela de acerto (em toda missão, inclusive a última). Dela dá para
+    // tentar de novo a mesma missão ou seguir em frente.
+    const mostrarAcerto = (numero, repetiu) => {
+      agendar(() => {
+        setExec(null);
+        setModal({
+          tipo: 'sucesso',
+          estrelas,
+          custo,
+          otimo,
+          numero,
+          total: necessario,
+          repetiu,
+          ultima: numero >= necessario
+        });
+        setPendente(false);
+      }, 600);
+    };
+
+    // Repetição de uma missão já vencida: só registra as estrelas.
+    if (repetindo) {
+      mostrarAcerto(acertos, true);
+      return;
+    }
 
     const novosAcertos = acertos + 1;
     const novaStreak = streak + 1;
@@ -263,44 +328,24 @@ export default function useGame({
     setStreak(novaStreak);
     setMaxSeq(atual => Math.max(atual, novaStreak));
     setErrosSeguidos(0);
-    setHumor('feliz');
 
-    const necessario = mapa.concluir || mapa.missoes.length;
-
-    setPendente(true);
-
-    if (novosAcertos >= necessario) {
-      setTimeout(() => {
-        concluirMapa(estrelas, missaoK);
-        }, 700);
-      return;
-    }
-
-    setTimeout(() => {
-      setExec(null);
-      setModal({
-        tipo: 'sucesso',
-        estrelas,
-        custo,
-        texto: 'Muito bem! Você encontrou o caminho correto.'
-      });
-      setPendente(false);
-    }, 600);
+    mostrarAcerto(novosAcertos, false);
   }, [
     layout,
     mapa,
     missaoK,
     acertos,
     streak,
+    repetindo,
     salvarEstrelas,
-    concluirMapa
+    agendar
   ]);
 
   // Registra um erro.
   const errar = useCallback(tipo => {
-    somJogo.erro(som);
+    somJogo.erro(somRef.current);
     setErrosSeguidos(atual => atual + 1);
-    setStreak(0);
+    if (!repetindo) setStreak(0);
     setHumor('triste');
     setPos(layout.inicio);
     setVisitas([layout.inicio]);
@@ -312,7 +357,7 @@ export default function useGame({
       outro: 'Ainda não chegamos ao resultado correto.'
     };
 
-    setTimeout(() => {
+    agendar(() => {
       setExec(null);
       setModal({
         tipo: 'erro',
@@ -321,7 +366,7 @@ export default function useGame({
       });
       setPendente(false);
     }, 600);
-  }, [layout]);
+  }, [layout, repetindo, agendar]);
 
   // Avalia o resultado da execução.
   const avaliar = useCallback(resultadoSimulacao => {
@@ -387,7 +432,7 @@ export default function useGame({
 
     const timer = setTimeout(() => {
       const passo = exec.passos[exec.indice];
-      somJogo.passo(som, passo.ev);
+      somJogo.passo(somRef.current, passo.ev);
 
       setPos(passo.para);
       setDirVis(passo.dir);
@@ -413,12 +458,36 @@ export default function useGame({
   const proximaMissao = useCallback(() => {
     if (!mapa) return;
 
+    // Depois da última missão, vai para o resultado do mapa.
+    if (acertos >= (mapa.concluir || mapa.missoes.length)) {
+      concluirMapa();
+      return;
+    }
+
     setModal(null);
     setPendente(false);
     setTentativasMissao(0);
 
     sortearMissao(mapa, banco);
-  }, [mapa, banco, sortearMissao]);
+  }, [mapa, banco, acertos, concluirMapa, sortearMissao]);
+
+  // Refaz a missão que acabou de ser vencida (para buscar mais estrelas).
+  const repetirMissao = useCallback(() => {
+    if (!layout) return;
+
+    cancelarTimers();
+    setRepetindo(true);
+    setModal(null);
+    setPendente(false);
+    setExec(null);
+    setSim(null);
+    setSequencia([]);
+    setPos(layout.inicio);
+    setVisitas([layout.inicio]);
+    setCustoExec(0);
+    setHumor('normal');
+    setDirVis('baixo');
+  }, [layout, cancelarTimers]);
 
   // Reinicia o mapa atual.
   const jogarNovamente = useCallback(() => {
@@ -476,6 +545,8 @@ export default function useGame({
     toast,
     pendente,
     dicaMostrada,
+    dicaAposErros: CONFIG.dicaAposErros,
+    repetindo,
     humor,
     dirVis,
     resultado,
@@ -490,6 +561,7 @@ export default function useGame({
     executar,
     mostrarDica,
     proximaMissao,
+    repetirMissao,
     jogarNovamente,
     sair,
     setModal

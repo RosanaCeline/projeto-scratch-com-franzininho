@@ -78,10 +78,10 @@
   transform: none;
 }
 
-/* foco do teclado: anel amarelo, como no canvas */
+/* foco do teclado: anel amarelo (ver --anel-foco em variables.css) */
 .scr-game button:focus-visible {
-  outline: 4px solid #ffd23f;
-  outline-offset: 3px;
+  outline: 2px solid transparent;
+  box-shadow: var(--anel-foco);
 }
 
 /* =========================================
@@ -123,7 +123,7 @@
 }
 
 .scr-game-progress-text span {
-  color: #6b6f9c;
+  color: #55597f;
   font-size: clamp(14px, 1.8vh, 18px);
   font-weight: 500;
 }
@@ -299,7 +299,7 @@
 .scr-game-cell.terrain-o,
 .scr-game-legend-swatch.terrain-o {
   border-color: #4f5385;
-  background-color: #6b6f9c;
+  background-color: #55597f;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%238c91c6' d='M.6 .6h4.6v1.6H.6zM6.6 .6h4.6v1.6H6.6zM0 3.6h2.2v1.6H0zM3.6 3.6h4.6v1.6H3.6zM9.6 3.6h2.4v1.6H9.6zM.6 6.6h4.6v1.6H.6zM6.6 6.6h4.6v1.6H6.6zM0 9.6h2.2v1.6H0zM3.6 9.6h4.6v1.6H3.6zM9.6 9.6h2.4v1.6H9.6z'/%3E%3C/svg%3E");
 }
 
@@ -389,6 +389,100 @@
   to { transform: translateY(4.5%); }
 }
 
+/* ---------- água: escorregão ---------- */
+
+/* Ao escorregar, o deslize é mais longo e vai perdendo velocidade. */
+.scr-game-robot-position.slide {
+  transition:
+    left 440ms cubic-bezier(.12, .7, .3, 1),
+    top 440ms cubic-bezier(.12, .7, .3, 1);
+}
+
+.scr-game-robot-fx {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 90%;
+}
+
+/* Corpo inclinado para trás enquanto desliza; no fim, um tranco de volta. */
+.scr-game-robot-fx.escorrega {
+  animation: scr-robo-escorrega 480ms ease-out both;
+}
+
+.scr-game-robot-fx.escorrega .scr-game-robot-art.walking,
+.scr-game-robot-fx.balanca .scr-game-robot-art.walking {
+  animation: none;
+}
+
+@keyframes scr-robo-escorrega {
+  0% { transform: rotate(0) translateY(0); }
+  18% { transform: rotate(var(--incl)) translateY(5%); }
+  72% { transform: rotate(var(--incl)) translateY(5%); }
+  86% { transform: rotate(calc(var(--incl) * -.45)) translateY(0); }
+  100% { transform: rotate(0) translateY(0); }
+}
+
+/* Pisou na água mas não tinha para onde escorregar: desequilibra. */
+.scr-game-robot-fx.balanca {
+  animation: scr-robo-balanca 460ms ease-in-out both;
+}
+
+@keyframes scr-robo-balanca {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-11deg); }
+  45% { transform: rotate(9deg); }
+  70% { transform: rotate(-5deg); }
+}
+
+/* Respingos: gotas pixeladas saltando e um anel na superfície. */
+.scr-game-splash {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.scr-game-splash > i {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  width: 7%;
+  height: 7%;
+  background: #4aa8ff;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .7);
+  opacity: 0;
+  animation: scr-respingo 480ms ease-out both;
+}
+
+.scr-game-splash > i:nth-child(1) { --dx: -230%; --dy: -320%; }
+.scr-game-splash > i:nth-child(2) { --dx: -120%; --dy: -480%; animation-delay: 40ms; }
+.scr-game-splash > i:nth-child(3) { --dx: 120%; --dy: -460%; animation-delay: 20ms; }
+.scr-game-splash > i:nth-child(4) { --dx: 240%; --dy: -300%; animation-delay: 60ms; }
+
+@keyframes scr-respingo {
+  0% { opacity: 1; transform: translate(-50%, 0); }
+  55% { opacity: 1; transform: translate(calc(-50% + var(--dx)), var(--dy)); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx) * 1.4), calc(var(--dy) * .4)); }
+}
+
+.scr-game-splash > b {
+  position: absolute;
+  left: 50%;
+  top: 74%;
+  width: 70%;
+  height: 16%;
+  border: max(2px, calc(var(--cel, 60px) * .025)) solid rgba(255, 255, 255, .9);
+  border-radius: 50%;
+  opacity: 0;
+  animation: scr-respingo-anel 500ms ease-out both;
+}
+
+@keyframes scr-respingo-anel {
+  0% { opacity: .95; transform: translate(-50%, -50%) scale(.3); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.25); }
+}
+
 /* =========================================
    TEXTOS FLUTUANTES
 ========================================= */
@@ -422,7 +516,7 @@
 .scr-game-board-info {
   flex-shrink: 0;
   margin: 0;
-  color: #6b6f9c;
+  color: #55597f;
   font-size: clamp(13px, 1.6vh, 17px);
   font-weight: 600;
   text-align: center;
@@ -472,14 +566,14 @@
 .scr-game-mission-meta > span {
   padding: 5px 14px;
   border-radius: 14px;
-  color: #fff;
+  color: #0d0d6b;
   font-size: clamp(13px, 1.7vh, 17px);
   font-weight: 800;
   line-height: 1.2;
 }
 
 .scr-game-mission-meta small {
-  color: #6b6f9c;
+  color: #55597f;
   font-size: clamp(13px, 1.7vh, 17px);
   font-weight: 600;
 }
@@ -533,7 +627,7 @@
 .scr-game-legend-header span {
   font-size: clamp(11px, 1.4vh, 13px);
   font-weight: 600;
-  color: #6b6f9c;
+  color: #55597f;
 }
 
 .scr-game-legend-grid-compact {
@@ -573,7 +667,7 @@
 
 .scr-game-legend-text small {
   display: block;
-  color: #6b6f9c;
+  color: #55597f;
   font-size: clamp(10.5px, 1.3vh, 12.5px);
   font-weight: 500;
   line-height: 1.2;
@@ -599,7 +693,7 @@
 }
 
 .scr-game-panel-heading span {
-  color: #6b6f9c;
+  color: #55597f;
   font-size: clamp(13px, 1.6vh, 17px);
   font-weight: 600;
   text-align: right;
@@ -607,7 +701,7 @@
 
 .scr-game-empty-commands {
   margin: auto 0;
-  color: #6b6f9c;
+  color: #55597f;
   font-size: clamp(15px, 1.9vh, 19px);
   font-weight: 500;
   text-align: center;
@@ -762,16 +856,6 @@
    MODAL (Resultado e Tutorial)
 ========================================= */
 
-.scr-game-modal-backdrop {
-  position: fixed;
-  z-index: 30;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgba(13, 13, 107, .38);
-}
-
 .scr-game-modal {
   display: flex;
   flex-direction: column;
@@ -799,11 +883,33 @@
 .scr-game-modal p {
   margin: 0 0 6px;
   max-width: 700px;
-  color: #6b6f9c;
+  color: #55597f;
   font-size: clamp(18px, 2vw, 26px);
   font-weight: 500;
   line-height: 1.45;
   white-space: pre-line;
+}
+
+/* Resultado da missão: estrelas grandes que enchem + passos usados. */
+.scr-game-modal-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 4px;
+}
+
+.scr-game-modal-stars {
+  --estrela-tamanho: clamp(54px, 9vh, 84px);
+}
+
+.scr-game-modal-cost {
+  padding: 4px 16px;
+  border-radius: 999px;
+  background: #eef0f7;
+  color: #0d0d6b;
+  font-size: clamp(16px, 1.8vw, 20px);
+  font-weight: 800;
 }
 
 .scr-game-modal-actions {
@@ -824,9 +930,40 @@
   font-size: clamp(20px, 2.2vw, 26px);
 }
 
-.scr-game button:focus {
-  outline: 4px solid #ffd23f;
-  outline-offset: 3px;
+
+/* <dialog> nativo: o cartão interno (.scr-game-modal) mantém o visual. */
+.scr-dialog {
+  width: min(840px, 100% - 40px);
+  max-width: none;
+  max-height: calc(100dvh - 40px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  color: inherit;
+}
+
+.scr-dialog::backdrop {
+  background: rgba(13, 13, 107, .38);
+}
+
+.scr-dialog:has(.scr-game-tutorial-modal) {
+  width: min(680px, 100% - 40px);
+}
+
+.scr-dialog[open] {
+  animation: scr-dialog-in .2s ease-out;
+}
+
+@keyframes scr-dialog-in {
+  from { opacity: 0; transform: translateY(10px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.scr-dialog .scr-game-modal {
+  width: 100%;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
 }
 
 /* Pop-up de Tutorial ("Como jogar no mapa") */
@@ -837,6 +974,7 @@
 }
 
 .scr-tutorial-steps {
+  counter-reset: passo;
   list-style: none;
   margin: 8px 0 0;
   padding: 0;
@@ -847,6 +985,7 @@
 }
 
 .scr-tutorial-steps li {
+  counter-increment: passo;
   padding: 12px 16px;
   border-radius: 16px;
   background: #f4f6fc;
@@ -854,6 +993,11 @@
   color: #0d0d6b;
   font-size: clamp(15px, 1.8vw, 18px);
   line-height: 1.4;
+}
+
+.scr-tutorial-steps li::before {
+  content: counter(passo) ". ";
+  font-weight: 800;
 }
 
 /* =========================================
@@ -1056,8 +1200,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scr-game-robot-position {
+  .scr-game-robot-position,
+  .scr-game-robot-position.slide {
     transition: none;
+  }
+
+  .scr-game-robot-fx.escorrega,
+  .scr-game-robot-fx.balanca,
+  .scr-game-splash {
+    animation: none;
+  }
+
+  .scr-game-splash {
+    display: none;
   }
 
   .scr-game-robot-art.walking {

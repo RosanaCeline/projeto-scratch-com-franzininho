@@ -1,60 +1,13 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
-const ROBOT = [
-  '....rr....', '....oo....', '..oooooo..', '.oyyyyyyo.', '.owwwwwwo.',
-  '.owewwewo.', '.ocwoowco.', '..oooooo..', '..oyyyyo..', '..oyssyo..', '..og..go..'
-];
-
-const ROBOT_COLORS = {
-  o: '#0d0d6b', y: '#ffd23f', w: '#e8f6ff', e: '#0d0d6b',
-  c: '#ff6fa0', r: '#e5484d', s: '#e0a800', g: '#6b6f9c'
-};
-
-function PreviewBoard() {
-  const obstacles = new Set([6, 7, 12, 17, 18]);
-  const terrain = { 3: 'vermelho', 11: 'azul', 14: 'amarelo', 4: 'verde', 24: 'verde' };
-
-  const randomNumbers = useMemo(() => {
-    return Array.from({ length: 25 }, () => Math.floor(Math.random() * 20) + 1);
-  }, []);
-
-  return (
-    <div className="scr-preview-card" aria-label="Prévia do tabuleiro">
-      <div className="scr-preview-grid">
-        {Array.from({ length: 25 }, (_, index) => {
-          const type = obstacles.has(index)
-            ? 'obstaculo'
-            : terrain[index] || 'normal';
-
-          return (
-            <span className={`scr-preview-cell ${type}`} key={index}>
-              {!obstacles.has(index) ? randomNumbers[index] : ''}
-            </span>
-          );
-        })}
-      </div>
-
-      <div className="scr-preview-robot" aria-hidden="true">
-        <span>
-          {ROBOT.flatMap((line, row) =>
-            [...line].map((pixel, column) => (
-              <i
-                key={`${row}-${column}`}
-                style={pixel === '.' ? undefined : { '--pixel': ROBOT_COLORS[pixel] }}
-              />
-            ))
-          )}
-        </span>
-      </div>
-    </div>
-  );
-}
+import TabuleiroDemo from './TabuleiroDemo.jsx';
 
 export default function HomeScreen({
   active,
   tela,
   progresso,
   som,
+  telaCheiaAtiva = false,
   onIrPara,
   onAlternarSom,
   onTelaCheia
@@ -129,7 +82,7 @@ export default function HomeScreen({
   if (!active || tela !== 'inicio') return null;
 
   return (
-    <main className="scr-menu scr-react-menu" aria-label="Menu inicial do ScrEM">
+    <main className="scr-menu scr-react-menu scr-screen-enter" aria-labelledby="scr-home-title">
       <section className="scr-page scr-home">
         <div className="scr-top-actions">
           <button
@@ -145,27 +98,28 @@ export default function HomeScreen({
             ref={fullscreenButtonRef}
             className="scr-button ghost"
             type="button"
+            aria-pressed={telaCheiaAtiva}
             onClick={onTelaCheia}
           >
-            Tela cheia
+            {telaCheiaAtiva ? 'Sair da tela cheia' : 'Tela cheia'}
           </button>
         </div>
 
         <div className="scr-home-copy">
           <span className="scr-kicker">Pensamento computacional</span>
 
-          <h1>ScrEM</h1>
+          <h1 id="scr-home-title">ScrEM</h1>
 
           <p className="scr-lead">
             Programe o caminho do personagem, escolha as cores certas e resolva as missões de matemática.
           </p>
 
-          <p className="scr-progress" aria-live="polite">
+          <p className="scr-progress">
             Mapas concluídos:{' '}
             <strong>
               {progresso.mapasConcluidos} de {progresso.totalMapas}
             </strong>
-            <span>·</span>
+            <span aria-hidden="true">·</span>
             Estrelas:{' '}
             <strong>
               {progresso.estrelas} de {progresso.maxEstrelas}
@@ -193,12 +147,12 @@ export default function HomeScreen({
           </div>
 
           <p className="scr-shortcuts">
-            Setas ou WASD: montar · Enter: executar · Backspace: desfazer · F: tela cheia · M: som
+            Setas ou WASD: montar · Enter ou Espaço: executar · Backspace: desfazer · F: tela cheia · M: som
           </p>
         </div>
 
         <div className="scr-home-art">
-          <PreviewBoard />
+          <TabuleiroDemo />
         </div>
       </section>
     </main>

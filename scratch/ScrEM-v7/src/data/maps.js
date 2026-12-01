@@ -122,7 +122,7 @@ export const MAPAS = [
     tema: 'Potências de base 2',
     nivel: 1,
     limite: 20,
-    concluir: 4,
+    concluir: 5,
     inicio: 20,
     celulas: [
       '32', '6', '5', '16', '',
@@ -169,7 +169,7 @@ export const MAPAS = [
     tema: 'Raiz de quadrados perfeitos',
     nivel: 2,
     limite: 16,
-    concluir: 4,
+    concluir: 5,
     inicio: 20,
     celulas: [
       '10', '', '9', '12', '4',
@@ -216,7 +216,7 @@ export const MAPAS = [
     tema: 'Calcular porcentagens de um número',
     nivel: 2,
     limite: 16,
-    concluir: 4,
+    concluir: 5,
     inicio: 20,
     celulas: [
       '100', '70', '6', '4', '45',
@@ -263,7 +263,7 @@ export const MAPAS = [
     tema: 'Somar e calcular frações',
     nivel: 2,
     limite: 16,
-    concluir: 4,
+    concluir: 5,
     inicio: 20,
     celulas: [
       '1/5', '', '1/4', '20', '3/4',
@@ -310,7 +310,7 @@ export const MAPAS = [
     tema: 'Calcular f(x) = ax + b',
     nivel: 2,
     limite: 16,
-    concluir: 4,
+    concluir: 5,
     inicio: 20,
     celulas: [
       '', '3', '2', '−5', '13',
@@ -357,7 +357,7 @@ export const MAPAS = [
     tema: 'Valores de x² + bx + c',
     nivel: 3,
     limite: 18,
-    concluir: 4,
+    concluir: 5,
     inicio: 20,
     celulas: [
       '', '', '16', '−1', '',
@@ -404,7 +404,7 @@ export const MAPAS = [
     tema: 'Achar o valor de x',
     nivel: 2,
     limite: 16,
-    concluir: 4,
+    concluir: 5,
     inicio: 20,
     celulas: [
       '11', '−7', '−1', '13', '7',
@@ -451,7 +451,7 @@ export const MAPAS = [
     tema: 'Termos de PA e PG',
     nivel: 3,
     limite: 18,
-    concluir: 4,
+    concluir: 5,
     inicio: 20,
     celulas: [
       '−1', '', '15', '27', '',
@@ -498,7 +498,7 @@ export const MAPAS = [
     tema: 'Hipotenusa e área de figuras',
     nivel: 2,
     limite: 16,
-    concluir: 4,
+    concluir: 5,
     inicio: 20,
     celulas: [
       '49', '', '11', '9', '7',
@@ -545,7 +545,7 @@ export const MAPAS = [
     tema: 'Seno e cosseno de ângulos notáveis',
     nivel: 3,
     limite: 18,
-    concluir: 4,
+    concluir: 5,
     inicio: 20,
     celulas: [
       '√3/2', '√2/2', '', '1/3', '√2',

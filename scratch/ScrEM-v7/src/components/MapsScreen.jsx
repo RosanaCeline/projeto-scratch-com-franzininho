@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import Carrossel from './Carrossel.jsx';
+import useSelecaoCarrossel from '../hooks/useSelecaoCarrossel.js';
 
 const LEVEL_LABELS = {
   1: 'Fácil',
@@ -6,228 +7,161 @@ const LEVEL_LABELS = {
   3: 'Difícil'
 };
 
+// Volta ao último mapa jogado; senão, ao primeiro ainda não concluído.
+function indiceDeEntrada(mapas, mapaInicialId) {
+  const ultimo = mapas.findIndex(mapa => mapa.id === mapaInicialId);
+  if (ultimo >= 0) return ultimo;
+
+  const pendente = mapas.findIndex(mapa => !mapa.concluido);
+  return pendente >= 0 ? pendente : 0;
+}
+
 export default function MapsScreen({
   tela,
   assunto,
   mapas = [],
+  mapaInicialId = null,
   onIniciarMapa,
   onVoltar
 }) {
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const [focusZone, setFocusZone] = useState('carousel');
-  const cardRefs = useRef([]);
-  const backButtonRef = useRef(null);
-  const playButtonRef = useRef(null);
-  const carouselRef = useRef(null);
+  const ativo = tela === 'mapas';
+  const corAssunto = assunto?.cor ?? '#0d0d6b';
 
-  useEffect(() => {
-    if (tela === 'mapas') {
-      setSelectedIndex(0);
-      setFocusZone(mapas.length > 0 ? 'carousel' : 'footer');
-    }
-  }, [tela, mapas.length]);
+  const {
+    selecionado,
+    setSelecionado,
+    zona,
+    setZona,
+    cartoesRef,
+    voltarRef,
+    jogarRef,
+    anterior,
+    proximo
+  } = useSelecaoCarrossel({
+    ativo,
+    total: mapas.length,
+    indiceInicial: indiceDeEntrada(mapas, mapaInicialId),
+    onEscolher: indice => mapas[indice] && onIniciarMapa(mapas[indice].id),
+    onVoltar
+  });
 
-  useEffect(() => {
-    if (selectedIndex >= mapas.length) {
-      setSelectedIndex(Math.max(0, mapas.length - 1));
-    }
-  }, [mapas.length, selectedIndex]);
+  if (!ativo) return null;
 
-  useEffect(() => {
-    if (tela !== 'mapas') return;
-
-    if (mapas.length === 0) {
-      backButtonRef.current?.focus({ preventScroll: true });
-      return;
-    }
-
-    if (focusZone !== 'carousel') return;
-
-    const currentCard = cardRefs.current[selectedIndex];
-    const carousel = carouselRef.current;
-
-    if (currentCard) {
-      currentCard.focus({ preventScroll: true });
-
-      if (carousel && carousel.scrollWidth > carousel.clientWidth) {
-        currentCard.scrollIntoView({
-          behavior: 'smooth',
-          block: 'nearest',
-          inline: 'center'
-        });
-      }
-    }
-  }, [tela, selectedIndex, mapas.length, focusZone]);
-
-  useEffect(() => {
-    if (tela !== 'mapas') return;
-
-    function handleKeyDown(event) {
-      const key = event.key.toLowerCase();
-      const handledKeys = [
-        'arrowright', 'arrowleft', 'arrowdown', 'arrowup',
-        'w', 'a', 's', 'd', 'enter', ' ', 'escape'
-      ];
-
-      if (!handledKeys.includes(key)) return;
-
-      event.preventDefault();
-      event.stopPropagation();
-
-      if (key === 'arrowright' || key === 'd') {
-        if (focusZone === 'footer') {
-          playButtonRef.current?.focus();
-        } else if (mapas.length > 0) {
-          setSelectedIndex((prev) => (prev + 1) % mapas.length);
-        }
-      } else if (key === 'arrowleft' || key === 'a') {
-        if (focusZone === 'footer') {
-          backButtonRef.current?.focus();
-        } else if (mapas.length > 0) {
-          setSelectedIndex((prev) => (prev - 1 + mapas.length) % mapas.length);
-        }
-      } else if (key === 'arrowdown' || key === 's') {
-        if (focusZone === 'carousel') {
-          setFocusZone('footer');
-          backButtonRef.current?.focus();
-        }
-      } else if (key === 'arrowup' || key === 'w') {
-        if (focusZone === 'footer' && mapas.length > 0) {
-          setFocusZone('carousel');
-        }
-      } else if (key === 'enter' || key === ' ') {
-        if (focusZone === 'footer') {
-          if (document.activeElement === backButtonRef.current || mapas.length === 0) {
-            onVoltar();
-          } else if (mapas[selectedIndex]) {
-            onIniciarMapa(mapas[selectedIndex].id);
-          }
-        } else if (mapas[selectedIndex]) {
-          onIniciarMapa(mapas[selectedIndex].id);
-        }
-      } else if (key === 'escape') {
-        onVoltar();
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown, true);
-    return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [tela, mapas, selectedIndex, focusZone, onIniciarMapa, onVoltar]);
-
-  if (tela !== 'mapas') return null;
+  const atual = mapas[selecionado];
 
   return (
-    <main className="scr-menu scr-react-menu" aria-label="Seleção de mapas">
+    <main className="scr-menu scr-react-menu scr-screen-enter" aria-labelledby="scr-maps-title">
       <section className="scr-page">
         <header
           className="scr-page-heading scr-map-heading"
-          style={{ '--subject-color': assunto?.cor ?? '#0d0d6b' }}
+          style={{ '--subject-color': corAssunto }}
         >
-          <h1>{assunto?.nome ?? 'Mapas'}</h1>
+          <h1 id="scr-maps-title">{assunto?.nome ?? 'Mapas'}</h1>
           <p>
             {assunto?.mapasDescricao}
             {mapas.length > 0 && (
               <span className="scr-subject-counter">
-                {' '}Mapa {selectedIndex + 1} de {mapas.length}
+                {assunto?.mapasDescricao ? ' · ' : ''}Mapa {selecionado + 1} de {mapas.length}
               </span>
             )}
           </p>
         </header>
 
         {mapas.length > 0 ? (
-          <div
-            ref={carouselRef}
+          <Carrossel
             className="scr-map-carousel"
-            role="listbox"
-            aria-label="Lista de mapas"
+            rotulo="Lista de mapas"
+            indice={selecionado}
+            total={mapas.length}
+            rotuloAnterior="Mapa anterior"
+            rotuloProximo="Próximo mapa"
+            onAnterior={anterior}
+            onProximo={proximo}
           >
             {mapas.map((mapa, index) => {
-              const isSelected = index === selectedIndex;
-              const levelText = LEVEL_LABELS[mapa.nivel] ?? `Nível ${mapa.nivel}`;
+              const nivel = LEVEL_LABELS[mapa.nivel] ?? `Nível ${mapa.nivel}`;
 
               return (
                 <button
-                  ref={(el) => {
-                    cardRefs.current[index] = el;
+                  ref={el => {
+                    cartoesRef.current[index] = el;
                   }}
                   className={`scr-card scr-map-card ${
-                    isSelected && focusZone === 'carousel' ? 'is-selected' : ''
+                    index === selecionado && zona === 'carousel' ? 'is-selected' : ''
                   }`}
                   key={mapa.id}
                   type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  style={{ '--subject-color': assunto?.cor ?? '#0d0d6b' }}
+                  aria-current={index === selecionado ? 'true' : undefined}
+                  style={{ '--subject-color': corAssunto }}
                   onFocus={() => {
-                    setFocusZone('carousel');
-                    setSelectedIndex(index);
+                    setZona('carousel');
+                    setSelecionado(index);
                   }}
-                  onClick={() => {
-                    setSelectedIndex(index);
-                    onIniciarMapa(mapa.id);
-                  }}
-                  aria-label={`${mapa.nome}, dificuldade ${levelText}${mapa.concluido ? ', concluído' : ''}`}
+                  onClick={() => onIniciarMapa(mapa.id)}
                 >
                   <span className="scr-map-badges">
-                    <span
-                      className="scr-level"
-                      style={{ '--level-color': mapa.corNivel }}
-                    >
-                      {levelText}
+                    <span className="scr-level" style={{ '--level-color': mapa.corNivel }}>
+                      <span className="scr-visually-hidden">Dificuldade </span>{nivel}
                     </span>
 
                     {!mapa.fixo && (
-                      <span className="scr-random">Cores sorteadas</span>
+                      <span className="scr-random">
+                        <span className="scr-visually-hidden">, </span>Cores sorteadas
+                      </span>
                     )}
 
                     {mapa.concluido && (
-                      <span className="scr-completed">✓ Concluído</span>
+                      <span className="scr-completed">
+                        <span className="scr-visually-hidden">, </span>
+                        <span aria-hidden="true">✓</span> Concluído
+                      </span>
                     )}
                   </span>
 
-                  <h2>{mapa.nome}</h2>
-                  <p>{mapa.tema}</p>
+                  <span className="scr-map-name">{mapa.nome}</span>
+                  <span className="scr-map-theme">{mapa.tema}</span>
 
-                  <div className="scr-map-footer">
+                  <span className="scr-map-footer">
                     <span className="scr-map-meta">
-                      Acerte {mapa.missoesNecessarias} de {mapa.totalMissoes} missões
+                      {mapa.missoesNecessarias < mapa.totalMissoes
+                        ? `Acerte ${mapa.missoesNecessarias} de ${mapa.totalMissoes} missões`
+                        : `${mapa.totalMissoes} missões`}
                       {' · '}até {mapa.limite} passos
                     </span>
 
-                    <strong className="scr-map-stars">
-                      ★ {mapa.estrelas} de {mapa.maxEstrelas}
-                    </strong>
-                  </div>
+                    <span className="scr-map-stars">
+                      <span aria-hidden="true">★</span> {mapa.estrelas} de {mapa.maxEstrelas}
+                      <span className="scr-visually-hidden"> estrelas</span>
+                    </span>
+                  </span>
                 </button>
               );
             })}
-          </div>
+          </Carrossel>
         ) : (
-          <p className="scr-empty">
-            Em breve, mais mapas neste assunto.
-          </p>
+          <p className="scr-empty">Em breve, mais mapas neste assunto.</p>
         )}
 
         <footer className="scr-page-actions">
           <button
-            ref={backButtonRef}
+            ref={voltarRef}
             className="scr-button secondary"
             type="button"
-            onFocus={() => setFocusZone('footer')}
+            onFocus={() => setZona('footer')}
             onClick={onVoltar}
           >
             Voltar
           </button>
 
-          {mapas.length > 0 && (
+          {atual && (
             <button
-              ref={playButtonRef}
+              ref={jogarRef}
               className="scr-button"
               type="button"
-              onFocus={() => setFocusZone('footer')}
-              onClick={() => onIniciarMapa(mapas[selectedIndex].id)}
+              onFocus={() => setZona('footer')}
+              onClick={() => onIniciarMapa(atual.id)}
             >
-              Jogar: {mapas[selectedIndex]?.nome}
+              Jogar: {atual.nome}
             </button>
           )}
         </footer>

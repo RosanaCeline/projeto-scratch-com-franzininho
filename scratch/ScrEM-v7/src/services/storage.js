@@ -10,7 +10,7 @@ export function carregarProgresso() {
 
     return {
       progresso: dados.progresso || {},
-      som: dados.som !== true
+      som: dados.som === true
     };
   } catch {
     // Se o armazenamento estiver indisponível ou inválido,

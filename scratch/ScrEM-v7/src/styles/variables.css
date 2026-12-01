@@ -2,10 +2,17 @@
   --cor-fundo: #eef0f7;
   --cor-destaque: #0d0d6b;
   --cor-texto: #0d0d6b;
-  --cor-muted: #6b6f9c;
+  --cor-muted: #55597f; /* ≥ 4.5:1 sobre o fundo e o branco */
   --cor-linha: #d9dce6;
   --cor-amarelo: #ffd23f;
   --sombra-cartao: 0 5px 0 rgba(13, 13, 107, .07);
+
+  /* Foco do teclado: anel amarelo com fio azul-marinho dos dois lados,
+     para aparecer tanto no fundo claro quanto nos botões escuros. */
+  --anel-foco:
+    0 0 0 3px var(--cor-destaque),
+    0 0 0 8px var(--cor-amarelo),
+    0 0 0 10px var(--cor-destaque);
 
   font-family: "Segoe UI", "Helvetica Neue", Roboto, Arial, system-ui, sans-serif;
   color: var(--cor-texto);

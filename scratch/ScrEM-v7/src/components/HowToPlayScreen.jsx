@@ -1,4 +1,6 @@
 
+import { useEffect } from 'react';
+
 const STEPS = [
   {
     title: 'Leia a missão',
@@ -20,7 +22,7 @@ const STEPS = [
 
 const SHORTCUTS = [
   { keys: ['↑ ↓ ← →', 'WASD'], label: 'Mover' },
-  { keys: ['Enter'], label: 'Executar' },
+  { keys: ['Enter', 'Espaço'], label: 'Executar' },
   { keys: ['Backspace'], label: 'Desfazer' },
   { keys: ['Delete'], label: 'Limpar' },
   { keys: ['H'], label: 'Dica' },
@@ -33,27 +35,46 @@ export default function HowToPlayScreen({
   onVoltar,
   onComecar
 }) {
-  if (tela !== 'como') return null;
+  const ativo = tela === 'como';
+
+  // Esc ou Backspace voltam ao início.
+  useEffect(() => {
+    if (!ativo) return undefined;
+
+    function aoTeclar(evento) {
+      if (evento.repeat) return;
+      if (evento.key !== 'Escape' && evento.key !== 'Backspace') return;
+
+      evento.preventDefault();
+      evento.stopPropagation();
+      onVoltar();
+    }
+
+    window.addEventListener('keydown', aoTeclar, true);
+    return () => window.removeEventListener('keydown', aoTeclar, true);
+  }, [ativo, onVoltar]);
+
+  if (!ativo) return null;
 
   return (
-    <main className="scr-menu scr-react-menu" aria-label="Como jogar ScrEM">
+    <main className="scr-menu scr-react-menu scr-screen-enter" aria-labelledby="scr-how-title">
       <section className="scr-page">
         <header className="scr-page-heading">
-          <h1>Como jogar</h1>
+          <h1 id="scr-how-title">Como jogar</h1>
         </header>
 
-        <div className="scr-how-grid">
+        <ol className="scr-how-grid">
           {STEPS.map((step, index) => (
-            <article className="scr-card scr-how-card" key={step.title}>
-              <span className="scr-step">{index + 1}</span>
+            <li className="scr-card scr-how-card" key={step.title}>
+              <span className="scr-step" aria-hidden="true">{index + 1}</span>
               <h2>{step.title}</h2>
               <p>
                 {step.description ??
                   `Vermelho perde o passo; azul escorrega; amarelo custa ${custoChoque} passos; verde leva ao outro verde.`}
               </p>
-            </article>
+            </li>
           ))}
-        </div>
+        </ol>
 
         <aside className="scr-keyboard-card" aria-label="Atalhos de teclado">
           <h2>Controles</h2>
@@ -63,7 +84,7 @@ export default function HowToPlayScreen({
                 <span className="scr-key-combo">
                   {item.keys.map((key, i) => (
                     <span key={key} className="scr-key-group">
-                      {i > 0 && <span className="scr-key-or">ou</span>}
+                      {i > 0 && <span className="scr-key-or"> ou </span>}
                       <kbd className="scr-kbd">{key}</kbd>
                     </span>
                   ))}
@@ -86,6 +107,7 @@ export default function HowToPlayScreen({
           <button
             className="scr-button"
             type="button"
+            data-autofocus
             onClick={onComecar}
           >
             Começar
