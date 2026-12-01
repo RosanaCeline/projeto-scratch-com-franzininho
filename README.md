@@ -1,78 +1,88 @@
-# Projeto Scratch – Jogo de grade e missões
+# ScrEM: jogo de missões com a Franzininho WiFi
 
-Jogo educativo em Scratch: o aluno recebe uma missão ligada ao conteúdo da disciplina, descobre a célula-alvo no mapa, monta uma sequência de movimentos (cima, baixo, esquerda, direita) e só depois a executa. O jogo exercita o conteúdo da disciplina e o pensamento computacional (decomposição, padrões, abstração e algoritmo).
+ScrEM é um jogo educativo de matemática. O aluno recebe uma missão (por exemplo, "leve o robô até o resultado de 3 × 4"), descobre qual casa do tabuleiro é a resposta, **planeja** a sequência de movimentos e só depois manda **executar**. Assim, além do conteúdo da disciplina, o jogo exercita o pensamento computacional: decompor o problema, reconhecer padrões e montar um algoritmo antes de rodá-lo.
+
+O jogo pode ser controlado pelo teclado ou por uma **placa Franzininho WiFi LAB01**, que funciona como um controle físico: os botões da placa movem o robô, e o display, o LED e o buzzer da placa mostram cada ação.
+
+**Jogue agora:** https://projeto-scratch-com-franzininho.vercel.app/
+
+![Uma partida completa do mapa "Somar e subtrair até 20", com 3 estrelas em cada missão](docs/img/partida.gif)
+
+*Partida completa do mapa "Somar e subtrair até 20". O robô usa a casa amarela, a azul e o atalho verde, faz o menor caminho nas duas missões e conclui o mapa com 6 de 6 estrelas.*
+
+## Como se joga
+
+1. Escolha um assunto (multiplicação, frações, funções, geometria e outros) e um mapa.
+2. Leia a missão e encontre no tabuleiro 5×5 a casa com a resposta.
+3. Monte a sequência de setas que leva o robô até lá.
+4. Aperte **Executar** e veja o robô andar passo a passo.
+5. Acertou? Você ganha de 1 a 3 estrelas, conforme o tamanho do caminho. Errou? Ajuste a sequência e tente de novo.
+
+O tabuleiro tem obstáculos e casas coloridas que mudam o caminho:
+
+| Casa | O que acontece |
+|---|---|
+| 🟥 Vermelha | O robô perde o passo e fica parado. |
+| 🟦 Azul (água) | O robô escorrega uma casa a mais. |
+| 🟨 Amarela (choque) | Custa passos extras. |
+| 🟩 Verde (atalho) | Leva o robô até a outra casa verde. |
+
+Depois de 3 erros seguidos aparece um botão de dica. Ao acertar as missões necessárias, o mapa é concluído e o jogo mostra as estrelas de cada missão.
+
+## O que tem no jogo
+
+- **7 assuntos e 13 mapas** de matemática, em três níveis (fácil, médio e difícil). Parte dos mapas sorteia as posições a cada partida.
+- **Estrelas por missão** e progresso salvo no navegador.
+- **Música e efeitos sonoros** (começam desligados).
+- **Acessibilidade:** dá para jogar só com o teclado, o foco é bem visível, as janelas funcionam com leitores de tela e as animações ficam reduzidas para quem pede menos movimento no sistema.
+- **Controle pela placa Franzininho**, sem instalar nada no computador.
+
+## Controles
+
+| Ação | Teclado | Placa Franzininho |
+|---|---|---|
+| Mover | Setas ou W A S D | BT1 a BT4 (setas) |
+| Executar / confirmar | Enter ou Espaço | BT6 |
+| Apagar o último comando / voltar | Backspace | BT5 (toque rápido) |
+| Limpar todos os comandos | Delete | BT5 segurado por 1,5 s |
+| Dica | H | BT5 segurado + BT6 |
+| Sair do mapa | Esc | BT5 segurado + BT1 |
+
+## Rodar o jogo no computador
+
+É preciso ter o [Node.js](https://nodejs.org/) instalado.
+
+```bash
+cd scratch/ScrEM-v7
+npm install
+npm run dev
+```
+
+O jogo abre em http://localhost:5173.
+
+## Usar a placa como controle
+
+A placa vira um teclado USB: cada botão manda uma tecla que o jogo já entende. Então não há programa extra no computador nem mudança no site. Basta gravar o código `map_tecla_placa/map_tecla_placa.ino` pela Arduino IDE, ligar a placa no USB e abrir o jogo.
+
+O passo a passo de instalação, os pinos e as bibliotecas estão em [docs/placa-franzininho.md](docs/placa-franzininho.md).
 
 ## Estrutura do repositório
 
 ```
-nome-do-repositorio/
 ├── README.md
-├── sprint-1/
-│   └── jogo-grade.sb3
-├── sprint-2/
-│   └── jogo-grade.sb3
-├── sprint-3/
-    └── jogo-grade.sb3
+├── docs/                     documentação técnica
+├── map_tecla_placa/          código da placa Franzininho (Arduino)
+└── scratch/
+    ├── ScrEM-v1 … ScrEM-v6/  versões anteriores (Scratch e HTML)
+    └── ScrEM-v7/             versão atual (React + Vite)
 ```
 
-- Cada pasta `sprint-N` guarda o `jogo-grade.sb3` como ele ficou no fim daquela sprint.
-- O arquivo tem sempre o mesmo nome. O que muda é a pasta.
-- O `.sb3` já contém scripts, imagens e sons, e é o único arquivo do projeto Scratch que vai para o repositório.
+## Documentação
 
-## Como trabalhar com Git e Scratch
+- [docs/jogo.md](docs/jogo.md): como o código do jogo está organizado, as regras em detalhe e como criar um mapa novo.
+- [docs/placa-franzininho.md](docs/placa-franzininho.md): a placa, a instalação na Arduino IDE, os pinos, o funcionamento do código e os testes.
+- [docs/historico.md](docs/historico.md): a evolução do projeto, do Scratch até o React, e como a equipe trabalhava com os arquivos `.sb3`.
 
-O Git guarda o histórico do `.sb3`, mas não mostra o que mudou dentro dele nem junta edições de duas pessoas. Por isso, **só uma pessoa edita o `.sb3` por vez**.
+## Equipe
 
-1. **Antes de começar:** rode `git pull` para pegar a versão mais recente e avise no grupo que você vai editar.
-2. **Abrir:** no Scratch, vá em Arquivo > Carregar do seu computador e escolha `sprint-N/jogo-grade.sb3` (N é a sprint atual).
-3. **Editar:** faça a sua parte.
-4. **Salvar:** Arquivo > Salvar no seu computador. Copie o arquivo baixado por cima de `sprint-N/jogo-grade.sb3`, mantendo o mesmo nome.
-5. **Enviar:**
-   ```
-   git add .
-   git commit -m "descreva o que mudou"
-   git push
-   ```
-6. **Depois:** avise no grupo que terminou, para a próxima pessoa poder editar.
-
-## Início de uma nova sprint
-
-1. A integradora cria a pasta `sprint-N`.
-2. Copia para ela o `jogo-grade.sb3` da sprint anterior.
-3. Faz commit e push, e avisa no grupo.
-4. Durante a sprint, só a pasta atual é editada. As anteriores ficam só para consulta.
-
-Para voltar a uma versão antiga, use as pastas das sprints ou o histórico de commits do GitHub.
-
-## Trabalho em equipe
-
-Como o `.sb3` não pode ser editado por duas pessoas ao mesmo tempo, o trabalho é dividido por partes e uma pessoa junta tudo:
-
-- Cada integrante trabalha em um `.sb3` próprio de teste, fora do repositório, e exporta o que ficou pronto (clique direito no sprite > Exportar gera um `.sprite3`).
-- Mapas (cenários) também podem ser exportados e enviados como arquivo ou imagem.
-- A **integradora** abre o `jogo-grade.sb3` da sprint e importa o que as outras fizeram: Escolher um sprite > Enviar sprite, e Escolher um cenário > Enviar cenário.
-- Depois ela faz commit do `.sb3` atualizado e avisa no grupo.
-- O regulamento pede dados do cenário separados da lógica. Quanto mais ficar nas listas e nos dados (posição inicial, obstáculos, rótulos das células, missões), menos conflito a equipe tem.
-
-## Regras de convivência
-
-- Nunca edite o `.sb3` sem ter avisado no grupo e feito `git pull`.
-- Se duas pessoas editaram ao mesmo tempo, o Git vai dar conflito. Escolham uma das versões e refaçam à mão o que ficou de fora da outra.
-- Mensagens de commit curtas e claras, dizendo o que mudou (ex.: "adiciona tela de conclusão").
-- Experimentos e testes pessoais não vão para o repositório.
-- Nomes de pastas e arquivos em minúsculas, sem acentos e sem espaços (use hífen).
-
-## Configurações do jogo
-
-Valores iniciais, editáveis pelo professor sem mexer nos scripts:
-
-- Acertos para concluir o desafio: 5
-- Limite de comandos na sequência: 20
-- Intervalo de execução: cerca de 0,5 s por comando
-
-## Estrutura inicial no Scratch
-
-- **Variáveis:** coluna, linha, fase (planejar ou executar), missão atual, acertos, tentativas
-- **Listas:** sequência de comandos, textos das missões, alvos (coluna e linha), obstáculos
-- **Mensagens:** iniciar rodada, executar, acerto, erro, bloqueio, conclusão
-- **Blocos próprios:** mover (com a direção) e avaliar
+Projeto da faculdade desenvolvido por Laís Coutinho, Rosana Celine e Thalyta Lima.
