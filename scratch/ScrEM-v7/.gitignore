@@ -1,0 +1,4 @@
+# Gerados pelo Vite (cache de dependências e build)
+.vite/
+dist/
+node_modules/
